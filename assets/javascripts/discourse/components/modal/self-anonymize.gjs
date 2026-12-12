@@ -11,10 +11,13 @@ import { i18n } from "discourse-i18n";
 
 export default class SelfAnonymizeModal extends Component {
   @service currentUser;
+  @service siteSettings;
 
   @tracked confirmation = "";
+
   @tracked busy = false;
   @tracked failed = false;
+  delayed = this.siteSettings.self_anonymize_delay_enabled !== false;
 
   get disabled() {
     return this.busy || this.confirmation !== this.currentUser.username;
@@ -33,11 +36,19 @@ export default class SelfAnonymizeModal extends Component {
     this.busy = true;
     this.failed = false;
     try {
-      await ajax("/self-anonymize.json", {
+      const result = await ajax("/self-anonymize.json", {
         type: "POST",
-        data: { confirmation: this.confirmation },
+        data: {
+          confirmation: this.confirmation,
+          mode: this.delayed ? "delayed" : "immediate",
+        },
       });
-      window.location.replace(getURL("/"));
+      if (result.anonymized) {
+        window.location.replace(getURL("/"));
+        return;
+      }
+      this.args.model.scheduled(result);
+      this.args.closeModal();
     } catch {
       this.failed = true;
       this.busy = false;
@@ -52,7 +63,16 @@ export default class SelfAnonymizeModal extends Component {
       @title={{i18n "self_anonymize.title"}}
     >
       <:body>
-        <p><strong>{{i18n "self_anonymize.warning"}}</strong></p>
+        {{#if this.delayed}}
+          <p><strong>{{i18n
+                "self_anonymize.warning"
+                hours=this.siteSettings.self_anonymize_delay_hours
+              }}</strong></p>
+        {{else}}
+          <p class="self-anonymize-immediate"><strong>{{i18n
+                "self_anonymize.immediate_warning"
+              }}</strong></p>
+        {{/if}}
         <p>{{i18n "self_anonymize.content"}}</p>
         <label for="self-anonymize-confirmation">
           {{i18n "self_anonymize.prompt"}}
@@ -76,7 +96,11 @@ export default class SelfAnonymizeModal extends Component {
           class="btn-danger self-anonymize-submit"
           @action={{this.submit}}
           @disabled={{this.disabled}}
-          @label="self_anonymize.submit"
+          @label={{if
+            this.delayed
+            "self_anonymize.submit"
+            "self_anonymize.immediate_submit"
+          }}
         />
         <DButton
           class="self-anonymize-cancel"

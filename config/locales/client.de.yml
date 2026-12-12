@@ -2,8 +2,16 @@ de:
   js:
     self_anonymize:
       title: "Konto anonymisieren"
-      warning: "Dieser Schritt ist unwiderruflich. Du wirst auf allen Geräten abgemeldet und verlierst den Zugriff auf dein Konto."
+      warning: "Wartezeit in Stunden: %{hours}. Der Antrag bleibt auch dann aktiv, wenn du keine E-Mail erhältst. Bis zum Ablauf kannst du hier abbrechen. Danach wird dein Konto unwiderruflich anonymisiert und du wirst auf allen Geräten abgemeldet."
+      submit: "Anonymisierung vormerken"
+      deadline: "Anonymisierung geplant für %{date} (Ortszeit)."
+      remaining: "Restzeit (Std:Min:Sek): %{time}"
+      due: "Die Wartezeit ist abgelaufen. Die Anonymisierung kann jederzeit beginnen."
+      stop: "Anonymisierung abbrechen"
       content: "Deine Beiträge und Themen bleiben unter einem zufälligen Namen erhalten. Persönliche Angaben in Texten, Zitaten und Dateien können sichtbar bleiben. Die IP-Bereinigung läuft teilweise im Hintergrund."
       prompt: "Gib deinen Benutzernamen genau wie hier angezeigt ein:"
-      submit: "Endgültig anonymisieren"
       error: "Die Anonymisierung konnte nicht bestätigt werden. Lade die Seite neu und prüfe den Kontostatus."
+      canceled: "Anonymisierung abgebrochen. Dein Konto bleibt bestehen."
+      banner: "Dein Konto ist zur endgültigen Anonymisierung vorgemerkt."
+      immediate_warning: "Dein Konto wird sofort anonymisiert. Du kannst diesen Schritt weder abbrechen noch rückgängig machen. Du wirst auf allen Geräten abgemeldet."
+      immediate_submit: "Jetzt anonymisieren"

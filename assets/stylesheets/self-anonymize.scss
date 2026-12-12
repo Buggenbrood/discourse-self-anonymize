@@ -27,3 +27,19 @@
     }
   }
 }
+
+.self-anonymize-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--tertiary-very-low);
+  color: var(--primary);
+  border-bottom: 2px solid #ff9800;
+
+  [role="timer"] {
+    font-variant-numeric: tabular-nums;
+  }
+}

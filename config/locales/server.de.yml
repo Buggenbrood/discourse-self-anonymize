@@ -1,3 +1,17 @@
 de:
   site_settings:
     self_anonymize_enabled: "Mitgliedern erlauben, ihr eigenes Konto dauerhaft zu anonymisieren."
+    self_anonymize_delay_enabled: "Wartezeit für neue Anträge aktivieren. Wenn ausgeschaltet, wird das Konto sofort nach der Bestätigung anonymisiert. Bestehende Anträge behalten ihre Frist."
+    self_anonymize_delay_hours: "Wartezeit in Stunden bis zur Anonymisierung (1–720). Änderungen gelten nur für neue Anträge."
+  self_anonymize_notice:
+    subject_template: "[%{site_name}] Anonymisierung deines Kontos vorgemerkt"
+    text_body_template: |
+      Für dein Konto auf %{site_name} wurde eine Anonymisierung beantragt. Sie wird frühestens am **%{deadline}** durchgeführt. Danach verlierst du dauerhaft den Zugriff. Deine Beiträge und Themen bleiben unter einem zufälligen Namen erhalten.
+
+      Bis dahin kannst du den Antrag unter [Einstellungen → Konto](%{account_url}) mit „Anonymisierung abbrechen“ zurücknehmen. Das Öffnen des Links ändert nichts.
+
+      Falls du den Antrag nicht selbst gestellt hast, brich ihn sofort ab, sichere dein Konto und informiere das Team.
+  self_anonymize_starting:
+    subject_template: "[%{site_name}] Dein Konto wird jetzt anonymisiert"
+    text_body_template: |
+      Dein Konto auf %{site_name} wird jetzt anonymisiert. Du wirst auf allen Geräten abgemeldet und verlierst den Zugriff auf dein Konto. Deine Beiträge und Themen bleiben unter einem zufälligen Benutzernamen erhalten.

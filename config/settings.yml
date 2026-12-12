@@ -2,3 +2,11 @@ plugins:
   self_anonymize_enabled:
     default: false
     client: true
+  self_anonymize_delay_enabled:
+    default: true
+    client: true
+  self_anonymize_delay_hours:
+    default: 24
+    min: 1
+    max: 720
+    client: true

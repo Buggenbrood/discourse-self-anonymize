@@ -5,7 +5,150 @@ RSpec.describe "Self-anonymization", type: :request do
   let(:path) { "/self-anonymize.json" }
   let(:params) { { confirmation: user.username } }
 
-  before { SiteSetting.self_anonymize_enabled = true }
+  before do
+    SiteSetting.self_anonymize_enabled = true
+    SiteSetting.disable_emails = "no"
+  end
+
+  def job_args
+    Jobs::FinishSelfAnonymization.jobs.last.fetch("args").first.symbolize_keys
+  end
+
+  def send_notice
+    args = Jobs::SelfAnonymizationNotice.jobs.last.fetch("args").first.symbolize_keys
+    Jobs::SelfAnonymizationNotice.new.execute(args)
+  end
+
+  def run_job(args)
+    Jobs::FinishSelfAnonymization.new.execute(args)
+  end
+
+  it "sends the final email to the original address and signs out immediately" do
+    SiteSetting.self_anonymize_delay_enabled = false
+    sign_in(user)
+    original = user.email
+    expect { post path, params: params.merge(mode: "immediate") }.to change {
+      ActionMailer::Base.deliveries.size
+    }.by(1)
+    expect(response.parsed_body["anonymized"]).to be(true)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([original])
+    expect(user.reload.email).to end_with("@anonymized.invalid")
+    expect(DiscourseSelfAnonymize::STORE.get(user.id.to_s)).to be_nil
+    get path
+    expect(response.status).to eq(403)
+  end
+
+  it "does not allow a stale dialog or a client override to bypass the waiting period" do
+    sign_in(user)
+    post path, params: params.merge(mode: "immediate")
+    expect(response.status).to eq(409)
+    SiteSetting.self_anonymize_delay_enabled = false
+    expect { post path, params: params }.not_to change { user.reload.email }
+    expect(response.status).to eq(409)
+  end
+
+  it "keeps existing requests cancelable after switching to immediate mode" do
+    sign_in(user)
+    post path, params: params
+    deadline = response.parsed_body.fetch("deadline")
+    SiteSetting.self_anonymize_delay_enabled = false
+    post path, params: params.merge(mode: "immediate")
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+  end
+
+  it "proceeds even if the final email raises a delivery error" do
+    SiteSetting.self_anonymize_delay_enabled = false
+    sign_in(user)
+    Email::Sender.any_instance.stubs(:send).raises(IOError)
+    post path, params: params.merge(mode: "immediate")
+    expect(user.reload.email).to end_with("@anonymized.invalid")
+  end
+
+  it "sends a notice, preserves the session and lets the member cancel" do
+    sign_in(user)
+    SiteSetting.self_anonymize_delay_hours = 3
+    expect { post path, params: params }.to change { Jobs::SelfAnonymizationNotice.jobs.size }.by(1)
+    expect { send_notice }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
+    deadline = response.parsed_body["deadline"]
+    expect(deadline).to be_within(2).of(3.hours.from_now.to_i)
+    args = job_args
+    SiteSetting.self_anonymize_delay_hours = 1
+    get path
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    expect { post path, params: params }.not_to change { Jobs::SelfAnonymizationNotice.jobs.size }
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+    freeze_time(4.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
+
+  it "does not let a canceled job execute a new request" do
+    sign_in(user)
+    post path, params: params
+    original = job_args
+    delete path
+    post path, params: params
+    replacement = job_args
+    freeze_time(25.hours.from_now)
+    expect { run_job(original) }.not_to change { user.reload.email }
+    original_email = user.email
+    expect { run_job(replacement) }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([original_email])
+    expect(user.reload.email).not_to eq(original_email)
+    expect { run_job(replacement) }.not_to change { user.reload.email }
+  end
+
+  it "still anonymizes when outgoing email is disabled" do
+    sign_in(user)
+    SiteSetting.disable_emails = "yes"
+    post path, params: params
+    expect(response.status).to eq(200)
+    expect { send_notice }.not_to change { ActionMailer::Base.deliveries.size }
+    args = job_args
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.to change { user.reload.email }
+  end
+
+  it "keeps the request active and cancelable after a delivery exception" do
+    sign_in(user)
+    post path, params: params
+    deadline = response.parsed_body.fetch("deadline")
+    Email::Sender.any_instance.stubs(:send).raises(IOError)
+    expect { send_notice }.to raise_error(IOError)
+    get path
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+  end
+
+  it "skips a queued notice after cancellation" do
+    sign_in(user)
+    post path, params: params
+    delete path
+    expect { send_notice }.not_to change { ActionMailer::Base.deliveries.size }
+  end
+
+  it "discards pending requests when disabled and re-enabled" do
+    sign_in(user)
+    post path, params: params
+    args = job_args
+    SiteSetting.self_anonymize_enabled = false
+    SiteSetting.self_anonymize_enabled = true
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
+
+  it "rechecks staff privileges before anonymizing" do
+    sign_in(user)
+    post path, params: params
+    args = job_args
+    user.update!(moderator: true)
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
 
   it "requires a session" do
     post path, params: params
@@ -20,6 +163,11 @@ RSpec.describe "Self-anonymization", type: :request do
     sign_in(user)
     post path, params: params.merge(user_id: other.id)
     expect(response.status).to eq(200)
+    args = job_args
+    expect { run_job(args) }.not_to change { user.reload.email }
+    expect(UserAuthToken.exists?(token.id)).to be(true)
+    freeze_time(25.hours.from_now)
+    run_job(args)
     expect(user.reload.email).to end_with("@anonymized.invalid")
     expect(user.ip_address.to_s).to eq("0.0.0.0")
     expect(user.registration_ip_address.to_s).to eq("0.0.0.0")

@@ -4,31 +4,36 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import DButton from "discourse/ui-kit/d-button";
+import { i18n } from "discourse-i18n";
 import SelfAnonymizeModal from "../../components/modal/self-anonymize.gjs";
 
 export default class SelfAnonymize extends Component {
   @service currentUser;
   @service modal;
   @service siteSettings;
+  @service selfAnonymization;
 
   @tracked accountForm;
-
   // The account outlet precedes Save and Delete. Append after both controls.
   findAccountForm = modifier((element) => {
     this.accountForm = element.closest("form");
+    this.selfAnonymization.refresh();
   });
 
   get visible() {
     return (
       this.siteSettings.self_anonymize_enabled &&
-      this.currentUser?.can_self_anonymize &&
+      (this.currentUser?.can_self_anonymize ||
+        this.currentUser?.self_anonymization_pending) &&
       this.currentUser.id === this.args.outletArgs.model.id
     );
   }
 
   @action
   open() {
-    this.modal.show(SelfAnonymizeModal);
+    this.modal.show(SelfAnonymizeModal, {
+      model: { scheduled: this.selfAnonymization.scheduled },
+    });
   }
 
   <template>
@@ -38,12 +43,41 @@ export default class SelfAnonymize extends Component {
         {{#in-element this.accountForm insertBefore=null}}
           <div class="control-group self-anonymize-account">
             <div class="controls">
-              <DButton
-                class="self-anonymize-open"
-                @action={{this.open}}
-                @icon="user-secret"
-                @label="self_anonymize.title"
-              />
+              {{#if this.selfAnonymization.canceled}}
+                <p role="status">{{i18n "self_anonymize.canceled"}}</p>
+              {{/if}}
+              {{#if this.selfAnonymization.failed}}
+                <p role="alert">{{i18n "self_anonymize.error"}}</p>
+              {{/if}}
+              {{#if this.selfAnonymization.deadline}}
+                <div>
+                  <p>{{i18n
+                      "self_anonymize.deadline"
+                      date=this.selfAnonymization.localDeadline
+                    }}</p>
+                  {{#if this.selfAnonymization.seconds}}
+                    <p role="timer">{{i18n
+                        "self_anonymize.remaining"
+                        time=this.selfAnonymization.remaining
+                      }}</p>
+                  {{else}}
+                    <p>{{i18n "self_anonymize.due"}}</p>
+                  {{/if}}
+                  <DButton
+                    class="btn-primary self-anonymize-stop"
+                    @action={{this.selfAnonymization.cancelRequest}}
+                    @disabled={{this.selfAnonymization.busy}}
+                    @label="self_anonymize.stop"
+                  />
+                </div>
+              {{else if this.currentUser.can_self_anonymize}}
+                <DButton
+                  class="self-anonymize-open"
+                  @action={{this.open}}
+                  @icon="user-secret"
+                  @label="self_anonymize.title"
+                />
+              {{/if}}
             </div>
           </div>
         {{/in-element}}
