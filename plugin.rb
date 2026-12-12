@@ -43,9 +43,7 @@ after_initialize do
     end
   end
 
-  add_to_serializer(:current_user, :can_self_anonymize) do
-    DiscourseSelfAnonymize.allowed?(object)
-  end
+  add_to_serializer(:current_user, :can_self_anonymize) { DiscourseSelfAnonymize.allowed?(object) }
 
   Discourse::Application.routes.prepend do
     post "/self-anonymize" => "discourse_self_anonymize/accounts#create"

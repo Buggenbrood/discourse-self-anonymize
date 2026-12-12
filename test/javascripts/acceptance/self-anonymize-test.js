@@ -18,7 +18,7 @@ acceptance("Self-anonymization", function (needs) {
     assert.dom(submit).isDisabled();
     await fillIn(input, "ANONYMISIEREN");
     assert.dom(submit).isEnabled();
-    await click(".self-anonymize-modal .modal-footer button:last-child");
+    await click(".self-anonymize-cancel");
     await click(".self-anonymize-open");
     assert.dom(input).hasValue("");
     assert.dom(submit).isDisabled();

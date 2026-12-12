@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
-import SelfAnonymizeModal from "../../components/modal/self-anonymize";
+import SelfAnonymizeModal from "../../components/modal/self-anonymize.gjs";
 
 export default class SelfAnonymize extends Component {
   @service currentUser;

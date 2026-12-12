@@ -44,9 +44,9 @@ export default class SelfAnonymizeModal extends Component {
   <template>
     <DModal
       class="self-anonymize-modal"
-      @title={{i18n "self_anonymize.title"}}
-      @submitOnEnter={{false}}
       @closeModal={{@closeModal}}
+      @submitOnEnter={{false}}
+      @title={{i18n "self_anonymize.title"}}
     >
       <:body>
         <p><strong>{{i18n "self_anonymize.warning"}}</strong></p>
@@ -55,10 +55,10 @@ export default class SelfAnonymizeModal extends Component {
           {{i18n "self_anonymize.prompt"}}
         </label>
         <input
-          id="self-anonymize-confirmation"
-          type="text"
           autocomplete="off"
           disabled={{this.busy}}
+          id="self-anonymize-confirmation"
+          type="text"
           {{on "input" this.update}}
         />
         {{#if this.failed}}
@@ -68,11 +68,16 @@ export default class SelfAnonymizeModal extends Component {
       <:footer>
         <DButton
           class="btn-danger self-anonymize-submit"
-          @disabled={{this.disabled}}
           @action={{this.submit}}
+          @disabled={{this.disabled}}
           @label="self_anonymize.submit"
         />
-        <DButton @action={{@closeModal}} @label="cancel" @disabled={{this.busy}} />
+        <DButton
+          class="self-anonymize-cancel"
+          @action={{@closeModal}}
+          @disabled={{this.busy}}
+          @label="cancel"
+        />
       </:footer>
     </DModal>
   </template>
