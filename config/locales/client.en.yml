@@ -15,3 +15,5 @@ en:
       banner: "Your account is scheduled for permanent anonymization."
       immediate_warning: "Your account will be anonymized immediately. You cannot cancel or undo this action. You will be signed out on all devices."
       immediate_submit: "Anonymize now"
+      staff_status: "Self-anonymization scheduled for"
+      staff_note: "Only the member can withdraw this request. Suspension or silencing does not change the scheduled time."

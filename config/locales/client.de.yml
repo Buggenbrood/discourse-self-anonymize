@@ -15,3 +15,5 @@ de:
       banner: "Dein Konto ist zur endgültigen Anonymisierung vorgemerkt."
       immediate_warning: "Dein Konto wird sofort anonymisiert. Du kannst diesen Schritt weder abbrechen noch rückgängig machen. Du wirst auf allen Geräten abgemeldet."
       immediate_submit: "Jetzt anonymisieren"
+      staff_status: "Selbstanonymisierung vorgemerkt für"
+      staff_note: "Nur das Mitglied kann den Antrag zurücknehmen. Eine Sperre oder Stummschaltung ändert den Termin nicht."

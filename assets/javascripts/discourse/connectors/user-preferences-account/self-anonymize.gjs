@@ -20,11 +20,18 @@ export default class SelfAnonymize extends Component {
     this.selfAnonymization.refresh();
   });
 
-  get visible() {
+  get canRequest() {
     return (
       this.siteSettings.self_anonymize_enabled &&
-      (this.currentUser?.can_self_anonymize ||
-        this.currentUser?.self_anonymization_pending) &&
+      this.currentUser?.can_self_anonymize
+    );
+  }
+
+  get visible() {
+    return (
+      (this.canRequest ||
+        this.currentUser?.self_anonymization_pending ||
+        this.selfAnonymization.deadline) &&
       this.currentUser.id === this.args.outletArgs.model.id
     );
   }
@@ -70,7 +77,7 @@ export default class SelfAnonymize extends Component {
                     @label="self_anonymize.stop"
                   />
                 </div>
-              {{else if this.currentUser.can_self_anonymize}}
+              {{else if this.canRequest}}
                 <DButton
                   class="self-anonymize-open"
                   @action={{this.open}}

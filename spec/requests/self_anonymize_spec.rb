@@ -131,23 +131,82 @@ RSpec.describe "Self-anonymization", type: :request do
     expect { send_notice }.not_to change { ActionMailer::Base.deliveries.size }
   end
 
-  it "discards pending requests when disabled and re-enabled" do
+  it "keeps confirmed requests when new requests are disabled" do
     sign_in(user)
     post path, params: params
     args = job_args
     SiteSetting.self_anonymize_enabled = false
-    SiteSetting.self_anonymize_enabled = true
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.to change { user.reload.email }
+  end
+
+  it "allows the owner to cancel after the site switch is turned off" do
+    sign_in(user)
+    post path, params: params
+    args = job_args
+    SiteSetting.self_anonymize_enabled = false
+    get path
+    expect(response.parsed_body["deadline"]).to be_present
+    delete path
+    expect(response.status).to eq(200)
     freeze_time(25.hours.from_now)
     expect { run_job(args) }.not_to change { user.reload.email }
   end
 
-  it "rechecks staff privileges before anonymizing" do
+  %i[suspended_till silenced_till].each do |field|
+    it "honors an existing request despite a later #{field} penalty" do
+      sign_in(user)
+      post path, params: params
+      args = job_args
+      user.update!(field => 7.days.from_now)
+      freeze_time(25.hours.from_now)
+      run_job(args)
+      expect(user.reload.email).to end_with("@anonymized.invalid")
+    end
+  end
+
+  it "does not let a subsequent role change veto an accepted request" do
     sign_in(user)
     post path, params: params
     args = job_args
     user.update!(moderator: true)
     freeze_time(25.hours.from_now)
-    expect { run_job(args) }.not_to change { user.reload.email }
+    expect { run_job(args) }.to change { user.reload.email }
+  end
+
+  %i[admin moderator].each do |role|
+    it "shows the deadline to a #{role} without granting cancellation rights" do
+      sign_in(user)
+      post path, params: params
+      deadline = response.parsed_body.fetch("deadline")
+      sign_out
+      sign_in(Fabricate(role))
+      get "/u/#{user.username}.json"
+      expect(response.parsed_body["user"]["self_anonymization_deadline"]).to eq(deadline)
+      delete path, params: { user_id: user.id }
+      get "/u/#{user.username}.json"
+      expect(response.parsed_body["user"]["self_anonymization_deadline"]).to eq(deadline)
+    end
+  end
+
+  it "omits the deadline for anonymous visitors and other members" do
+    sign_in(user)
+    post path, params: params
+    sign_out
+    get "/u/#{user.username}.json"
+    expect(response.parsed_body.fetch("user")).not_to have_key("self_anonymization_deadline")
+    sign_in(Fabricate(:user))
+    get "/u/#{user.username}.json"
+    expect(response.parsed_body.fetch("user")).not_to have_key("self_anonymization_deadline")
+  end
+
+  it "blocks cancellation during impersonation" do
+    sign_in(user)
+    post path, params: params
+    User.any_instance.stubs(:is_impersonating).returns(true)
+    delete path
+    expect(response.status).to eq(403)
+    expect(DiscourseSelfAnonymize::STORE.get(user.id.to_s)).to be_present
   end
 
   it "requires a session" do

@@ -18,9 +18,10 @@ export default class SelfAnonymizeBanner extends Component {
 
   get active() {
     return (
-      this.siteSettings.self_anonymize_enabled &&
-      (this.currentUser?.can_self_anonymize ||
-        this.currentUser?.self_anonymization_pending)
+      (this.siteSettings.self_anonymize_enabled &&
+        this.currentUser?.can_self_anonymize) ||
+      this.currentUser?.self_anonymization_pending ||
+      this.selfAnonymization.deadline
     );
   }
 
