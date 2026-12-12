@@ -1,5 +1,15 @@
 # discourse-self-anonymize
 
+> [!WARNING]
+> **Testversion – nicht produktiv einsetzen.** Der manuelle Test auf einer
+> laufenden Discourse-Instanz steht noch aus. Die Anonymisierung ist
+> unwiderruflich. Verwende nur eine separate Testinstanz mit Testkonten
+> und fiktiven Daten.
+>
+> **For testing only. Do not use in production.** Manual verification on a
+> running Discourse instance is pending. Anonymization is irreversible.
+> Use an isolated test instance with disposable accounts and synthetic data.
+
 Version 0.2.0 · [MIT](LICENSE) · Deutsch und Englisch
 
 Mitglieder können unter **Einstellungen → Konto → Konto anonymisieren** ihr Konto
@@ -7,10 +17,10 @@ unwiderruflich anonymisieren. Das native Discourse-Fenster verlangt die genaue
 Eingabe von `ANONYMISIEREN`, auch bei englischer Oberfläche. Die Schaltflächen
 und das Fenster verwenden die Farben des aktiven hellen oder dunklen Designs.
 
-## Installation
+## Installation auf einer Testinstanz
 
-Für die Standardinstallation mit Discourse Docker nach dem Zusammenführen des
-Pull Requests in `/var/discourse/containers/app.yml` unter dem vorhandenen
+Für den Test von [Pull Request #1](https://github.com/Buggenbrood/discourse-self-anonymize/pull/1)
+mit Discourse Docker in `/var/discourse/containers/app.yml` unter dem vorhandenen
 `hooks → after_code → exec` den Klonbefehl an die Liste `cmd` anhängen.
 Bestehende Einträge beibehalten.
 
@@ -20,12 +30,10 @@ hooks:
     - exec:
         cd: $home/plugins
         cmd:
-          - git clone https://github.com/Buggenbrood/discourse-self-anonymize.git
+          - git clone -b feature/self-anonymize https://github.com/Buggenbrood/discourse-self-anonymize.git
 ```
 
-Vor dem Merge auf einer Testinstanz für den Klonbefehl
-`git clone -b feature/self-anonymize https://github.com/Buggenbrood/discourse-self-anonymize.git`
-verwenden. Vor dem Neuaufbau ein Backup erstellen.
+Vor dem Neuaufbau ein Backup erstellen.
 
 ```sh
 cd /var/discourse
