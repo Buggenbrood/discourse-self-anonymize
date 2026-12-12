@@ -1,0 +1,4 @@
+plugins:
+  self_anonymize_enabled:
+    default: false
+    client: true

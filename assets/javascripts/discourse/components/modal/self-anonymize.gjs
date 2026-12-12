@@ -1,0 +1,79 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { on } from "@ember/modifier";
+import { action } from "@ember/object";
+import { ajax } from "discourse/lib/ajax";
+import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
+import DModal from "discourse/ui-kit/d-modal";
+import { i18n } from "discourse-i18n";
+
+export default class SelfAnonymizeModal extends Component {
+  @tracked confirmation = "";
+  @tracked busy = false;
+  @tracked failed = false;
+
+  get disabled() {
+    return this.busy || this.confirmation !== "ANONYMISIEREN";
+  }
+
+  @action
+  update(event) {
+    this.confirmation = event.target.value;
+  }
+
+  @action
+  async submit() {
+    if (this.disabled) {
+      return;
+    }
+    this.busy = true;
+    this.failed = false;
+    try {
+      await ajax("/self-anonymize.json", {
+        type: "POST",
+        data: { confirmation: this.confirmation },
+      });
+      window.location.replace(getURL("/"));
+    } catch {
+      this.failed = true;
+      this.busy = false;
+    }
+  }
+
+  <template>
+    <DModal
+      class="self-anonymize-modal"
+      @title={{i18n "self_anonymize.title"}}
+      @submitOnEnter={{false}}
+      @closeModal={{@closeModal}}
+    >
+      <:body>
+        <p><strong>{{i18n "self_anonymize.warning"}}</strong></p>
+        <p>{{i18n "self_anonymize.content"}}</p>
+        <label for="self-anonymize-confirmation">
+          {{i18n "self_anonymize.prompt"}}
+        </label>
+        <input
+          id="self-anonymize-confirmation"
+          type="text"
+          autocomplete="off"
+          disabled={{this.busy}}
+          {{on "input" this.update}}
+        />
+        {{#if this.failed}}
+          <p role="alert">{{i18n "self_anonymize.error"}}</p>
+        {{/if}}
+      </:body>
+      <:footer>
+        <DButton
+          class="btn-danger self-anonymize-submit"
+          @disabled={{this.disabled}}
+          @action={{this.submit}}
+          @label="self_anonymize.submit"
+        />
+        <DButton @action={{@closeModal}} @label="cancel" @disabled={{this.busy}} />
+      </:footer>
+    </DModal>
+  </template>
+}
