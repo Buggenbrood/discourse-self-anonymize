@@ -27,12 +27,23 @@ RSpec.describe "Self-anonymization", type: :request do
     expect(response.status).to eq(200)
   end
 
+  it "refuses to send codes to unconfirmed addresses" do
+    SiteSetting.self_anonymize_method = "email"
+    SiteSetting.disable_emails = "no"
+    sign_in(user)
+    expect(user.email_confirmed?).to be_falsey
+    post "/self-anonymize/code.json"
+    expect(response.status).to eq(403)
+  end
+
   context "with email confirmation" do
     let(:send_path) { "/self-anonymize/code.json" }
 
     before do
       SiteSetting.self_anonymize_method = "email"
       SiteSetting.disable_emails = "no"
+      user.activate
+      expect(user.email_confirmed?).to be_truthy
       sign_in(user)
     end
 
