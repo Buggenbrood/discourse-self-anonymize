@@ -5,7 +5,65 @@ RSpec.describe "Self-anonymization", type: :request do
   let(:path) { "/self-anonymize.json" }
   let(:params) { { confirmation: user.username } }
 
-  before { SiteSetting.self_anonymize_enabled = true }
+  before do
+    SiteSetting.self_anonymize_enabled = true
+    SiteSetting.disable_emails = "no"
+  end
+
+  def job_args
+    Jobs::FinishSelfAnonymization.jobs.last.fetch("args").first.symbolize_keys
+  end
+
+  def run_job(args)
+    Jobs::FinishSelfAnonymization.new.execute(args)
+  end
+
+  it "sends a notice, preserves the session and lets the member cancel" do
+    sign_in(user)
+    SiteSetting.self_anonymize_delay_hours = 3
+    expect { post path, params: params }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
+    deadline = response.parsed_body["deadline"]
+    expect(deadline).to be_within(2).of(3.hours.from_now.to_i)
+    args = job_args
+    SiteSetting.self_anonymize_delay_hours = 1
+    get path
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    expect { post path, params: params }.not_to change { ActionMailer::Base.deliveries.size }
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+    freeze_time(4.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
+
+  it "does not let a canceled job execute a new request" do
+    sign_in(user)
+    post path, params: params
+    original = job_args
+    delete path
+    post path, params: params
+    replacement = job_args
+    freeze_time(25.hours.from_now)
+    expect { run_job(original) }.not_to change { user.reload.email }
+    expect { run_job(replacement) }.to change { user.reload.email }
+    expect { run_job(replacement) }.not_to change { user.reload.email }
+  end
+
+  it "does not schedule without a notification" do
+    sign_in(user)
+    SiteSetting.disable_emails = "yes"
+    expect { post path, params: params }.not_to change { Jobs::FinishSelfAnonymization.jobs.size }
+    expect(response.status).to eq(503)
+  end
+
+  it "rechecks staff privileges before anonymizing" do
+    sign_in(user)
+    post path, params: params
+    args = job_args
+    user.update!(moderator: true)
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
 
   it "requires a session" do
     post path, params: params
@@ -20,6 +78,11 @@ RSpec.describe "Self-anonymization", type: :request do
     sign_in(user)
     post path, params: params.merge(user_id: other.id)
     expect(response.status).to eq(200)
+    args = job_args
+    expect { run_job(args) }.not_to change { user.reload.email }
+    expect(UserAuthToken.exists?(token.id)).to be(true)
+    freeze_time(25.hours.from_now)
+    run_job(args)
     expect(user.reload.email).to end_with("@anonymized.invalid")
     expect(user.ip_address.to_s).to eq("0.0.0.0")
     expect(user.registration_ip_address.to_s).to eq("0.0.0.0")

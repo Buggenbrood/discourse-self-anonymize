@@ -6,7 +6,37 @@ const account = "/u/eviltrout/preferences/account";
 
 acceptance("Self-anonymization", function (needs) {
   needs.user({ can_self_anonymize: true });
-  needs.settings({ self_anonymize_enabled: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_delay_hours: 24,
+  });
+
+  needs.pretender((server, helper) => {
+    let deadline = null;
+    server.get("/self-anonymize.json", () =>
+      helper.response({ deadline, now: 1000 })
+    );
+    server.post("/self-anonymize.json", () => {
+      deadline = 87400;
+      return helper.response({ deadline, now: 1000 });
+    });
+    server.delete("/self-anonymize.json", () => {
+      deadline = null;
+      return helper.response({ deadline, now: 1001 });
+    });
+  });
+
+  test("shows the countdown and allows cancellation", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    await fillIn("#self-anonymize-confirmation", "eviltrout");
+    await click(".self-anonymize-submit");
+    assert.dom(".self-anonymize-open").doesNotExist();
+    assert.dom(".self-anonymize-account [role=timer]").exists();
+    await click(".self-anonymize-stop");
+    assert.dom(".self-anonymize-stop").doesNotExist();
+    assert.dom(".self-anonymize-open").exists();
+  });
 
   test("requires an exact match and clears confirmation on cancel", async function (assert) {
     await visit(account);
@@ -33,7 +63,10 @@ acceptance("Self-anonymization", function (needs) {
 
 acceptance("Ineligible account", function (needs) {
   needs.user({ can_self_anonymize: false });
-  needs.settings({ self_anonymize_enabled: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_delay_hours: 24,
+  });
 
   test("hides the action", async function (assert) {
     await visit(account);

@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.3.1 · [MIT](LICENSE) · English and German
+Version 0.4.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -22,9 +22,26 @@ under a randomly generated username. The member loses access to the account.
 3. Read the warning and enter your current username exactly as displayed,
    including capitalization. For example, if the dialog shows `RiverFox`,
    enter `RiverFox` without an `@` prefix.
-4. Choose **Cancel** to keep your account unchanged or **Permanently anonymize**
-   to confirm. Once the operation succeeds, Discourse signs you out on all
-   devices and redirects the current browser to the forum home page.
+4. Select **Schedule anonymization**. Discourse sends a notice to your primary
+   address. You stay signed in and can keep using your account.
+5. To withdraw your request, open **Preferences → Account** and select
+   **Cancel anonymization**. The page shows the scheduled time in your local
+   time zone and the hours, minutes and seconds remaining. Opening the link
+   in the email does not cancel anything.
+
+## Waiting period and notification
+
+Set `self_anonymize_delay_hours` in the admin settings. The default is 24 hours
+and the allowed range is 1–720 hours. Changes apply only to new requests.
+The email includes the deadline in UTC and a link to the account page.
+If Discourse cannot send the notice, the request is not scheduled. A successful
+send cannot guarantee inbox delivery. Each account can make three new requests
+per hour.
+
+Keep Sidekiq running. Anonymization runs at or after the deadline and signs
+the member out on all devices. A cancellation that reaches the server before
+execution starts prevents the job from acting. The job rechecks eligibility
+before proceeding. Once anonymized, the account cannot be restored by this plugin.
 
 ## Install from main with Discourse Docker
 
@@ -97,6 +114,7 @@ bin/qunit --filter='Ineligible account'
 
 For a manual check, sign in to a disposable account in two browsers. Create
 a topic and a reply. Check the button placement, cancellation and incorrect
-input in both light and dark themes. After confirmation, verify that both
+input in both light and dark themes. Cancel one request and check that the account stays active past the deadline.
+For a second request, wait until the scheduled job runs and verify that both
 sessions end and the topic and reply remain. Check IP records once Sidekiq
 finishes. Verify that staff accounts cannot see the button.
