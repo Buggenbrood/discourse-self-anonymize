@@ -6,18 +6,29 @@
 
 Version 0.3.1 · [MIT](LICENSE) · English and German
 
-Members can anonymize their own accounts under **Preferences → Account**.
-The orange **Anonymize account** button appears directly below the delete
-button, or below the save controls when account deletion is unavailable.
-The confirmation dialog asks members to type their current username exactly
-as shown, including capitalization.
+This plugin lets members permanently anonymize their own Discourse account
+without asking a moderator. Their topics and replies stay in the conversation
+under a randomly generated username. The member loses access to the account.
 
-## Install on a test instance
+## How members use it
+
+1. Open **Preferences → Account** and scroll to the bottom.
+2. Select the orange **Anonymize account** button below the delete button.
+   If account deletion is unavailable, look below the save controls.
+3. Read the warning and enter your current username exactly as displayed,
+   including capitalization. For example, if the dialog shows `RiverFox`,
+   enter `RiverFox` without an `@` prefix.
+4. Choose **Cancel** to keep your account unchanged or **Permanently anonymize**
+   to confirm. Once the operation succeeds, Discourse signs you out on all
+   devices and redirects the current browser to the forum home page.
+
+## Install from main with Discourse Docker
 
 1. Back up your instance. For a standard Discourse Docker installation, open
    `/var/discourse/containers/app.yml`. Add the clone command below to the
    existing `hooks → after_code → exec → cmd` list. Keep the existing entries.
-   This command installs the test branch from [pull request #1](https://github.com/Buggenbrood/discourse-self-anonymize/pull/1).
+   If you already installed the test branch, replace its clone command with
+   the one below. Keep only one entry for this plugin.
 
    ```yaml
    hooks:
@@ -25,10 +36,10 @@ as shown, including capitalization.
        - exec:
            cd: $home/plugins
            cmd:
-             - git clone -b feature/self-anonymize https://github.com/Buggenbrood/discourse-self-anonymize.git
+             - git clone --branch main https://github.com/Buggenbrood/discourse-self-anonymize.git
    ```
 
-2. Rebuild the container.
+2. On the Discourse host, rebuild the container. Expect downtime during the rebuild.
 
    ```sh
    cd /var/discourse
@@ -39,10 +50,16 @@ as shown, including capitalization.
    The plugin is disabled by default. Disabling it prevents future requests
    but cannot restore anonymized accounts.
 
+4. Sign in with an ordinary test account and open **Preferences → Account**.
+   Verify that **Anonymize account** appears. Administrators and moderators
+   cannot see this button on their own accounts.
+
 ## What happens to the account?
 
 Discourse’s native [UserAnonymizer](https://github.com/discourse/discourse/blob/main/app/services/user_anonymizer.rb)
-replaces the account identity and keeps posts and topics under a random username.
+changes the username, replaces the email address with an invalid address,
+resets the password and clears profile details such as the bio and avatar.
+The account record remains linked to its posts and topics.
 The plugin revokes sessions for the account and its anonymous profiles.
 It supplies `0.0.0.0` as the replacement IP address. Keep Sidekiq running
 so Discourse can finish cleaning up IP records in the background.
