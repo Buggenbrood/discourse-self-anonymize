@@ -1,8 +1,12 @@
 # discourse-self-anonymize
 
 > [!WARNING]
-> **For testing only. Do not use in production.** Anonymization is irreversible.
-> Use an isolated Discourse instance with disposable accounts and synthetic data.
+> **Use this plugin at your own risk.** Account anonymization is irreversible.
+> Back up your instance and test the plugin with a disposable account before
+> enabling it in production.
+
+This plugin was developed using AI and successfully tested in a Discourse
+test environment.
 
 Version 0.3.1 · [MIT](LICENSE) · English and German
 
