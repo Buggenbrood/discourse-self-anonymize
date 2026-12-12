@@ -24,7 +24,7 @@ after_initialize do
       def create
         raise Discourse::InvalidAccess if is_api? || is_user_api? || current_user.is_impersonating
         unless request.request_parameters["confirmation"] == "ANONYMISIEREN"
-          return render json: failed_json, status: 422
+          return render json: failed_json, status: :unprocessable_content
         end
 
         current_user.with_credential_lock do |identity|
