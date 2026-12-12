@@ -1,6 +1,7 @@
 en:
   site_settings:
     self_anonymize_enabled: "Allow members to permanently anonymize their own accounts."
+    self_anonymize_delay_enabled: "Allow a waiting period for new requests. Turn off to anonymize immediately after confirmation. Existing requests keep their deadlines."
     self_anonymize_delay_hours: "Waiting period in hours before anonymization (1–720). Changes apply only to new requests."
   self_anonymize_notice:
     subject_template: "[%{site_name}] Account anonymization scheduled"
@@ -10,3 +11,7 @@ en:
       Until then, go to [Preferences → Account](%{account_url}) and select “Cancel anonymization”. Opening the link alone makes no changes.
 
       If you did not make this request, cancel it immediately, secure your account and notify the site staff.
+  self_anonymize_starting:
+    subject_template: "[%{site_name}] Your account is being anonymized now"
+    text_body_template: |
+      We are now anonymizing your account on %{site_name}. You will be signed out on all devices and lose access to this account. Your posts and topics will remain under a random username.

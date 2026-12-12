@@ -13,3 +13,5 @@ en:
       error: "Anonymization could not be confirmed. Reload the page and check your account status."
       canceled: "Anonymization canceled. Your account will remain active."
       banner: "Your account is scheduled for permanent anonymization."
+      immediate_warning: "Your account will be anonymized immediately. You cannot cancel or undo this action. You will be signed out on all devices."
+      immediate_submit: "Anonymize now"

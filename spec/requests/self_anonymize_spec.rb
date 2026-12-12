@@ -23,6 +23,49 @@ RSpec.describe "Self-anonymization", type: :request do
     Jobs::FinishSelfAnonymization.new.execute(args)
   end
 
+  it "sends the final email to the original address and signs out immediately" do
+    SiteSetting.self_anonymize_delay_enabled = false
+    sign_in(user)
+    original = user.email
+    expect { post path, params: params.merge(mode: "immediate") }.to change {
+      ActionMailer::Base.deliveries.size
+    }.by(1)
+    expect(response.parsed_body["anonymized"]).to be(true)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([original])
+    expect(user.reload.email).to end_with("@anonymized.invalid")
+    expect(DiscourseSelfAnonymize::STORE.get(user.id.to_s)).to be_nil
+    get path
+    expect(response.status).to eq(403)
+  end
+
+  it "does not allow a stale dialog or a client override to bypass the waiting period" do
+    sign_in(user)
+    post path, params: params.merge(mode: "immediate")
+    expect(response.status).to eq(409)
+    SiteSetting.self_anonymize_delay_enabled = false
+    expect { post path, params: params }.not_to change { user.reload.email }
+    expect(response.status).to eq(409)
+  end
+
+  it "keeps existing requests cancelable after switching to immediate mode" do
+    sign_in(user)
+    post path, params: params
+    deadline = response.parsed_body.fetch("deadline")
+    SiteSetting.self_anonymize_delay_enabled = false
+    post path, params: params.merge(mode: "immediate")
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+  end
+
+  it "proceeds even if the final email raises a delivery error" do
+    SiteSetting.self_anonymize_delay_enabled = false
+    sign_in(user)
+    Email::Sender.any_instance.stubs(:send).raises(IOError)
+    post path, params: params.merge(mode: "immediate")
+    expect(user.reload.email).to end_with("@anonymized.invalid")
+  end
+
   it "sends a notice, preserves the session and lets the member cancel" do
     sign_in(user)
     SiteSetting.self_anonymize_delay_hours = 3
@@ -51,7 +94,10 @@ RSpec.describe "Self-anonymization", type: :request do
     replacement = job_args
     freeze_time(25.hours.from_now)
     expect { run_job(original) }.not_to change { user.reload.email }
-    expect { run_job(replacement) }.to change { user.reload.email }
+    original_email = user.email
+    expect { run_job(replacement) }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(ActionMailer::Base.deliveries.last.to).to eq([original_email])
+    expect(user.reload.email).not_to eq(original_email)
     expect { run_job(replacement) }.not_to change { user.reload.email }
   end
 

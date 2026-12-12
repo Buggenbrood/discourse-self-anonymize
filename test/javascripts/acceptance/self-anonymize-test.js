@@ -88,3 +88,27 @@ acceptance("Ineligible account", function (needs) {
     assert.dom(".self-anonymize-open").doesNotExist();
   });
 });
+
+acceptance("Self-anonymization without delay", function (needs) {
+  needs.user({ can_self_anonymize: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_delay_enabled: false,
+  });
+  needs.pretender((server, helper) => {
+    server.get("/self-anonymize.json", () =>
+      helper.response({ deadline: null, now: 1000 })
+    );
+  });
+
+  test("warns about immediate loss of access and still requires the username", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    assert.dom(".self-anonymize-immediate").exists();
+    assert.dom(".self-anonymize-submit").isDisabled();
+    await fillIn("#self-anonymize-confirmation", "eviltrout");
+    assert.dom(".self-anonymize-submit").isEnabled();
+    await click(".self-anonymize-cancel");
+    assert.dom(".self-anonymize-banner").doesNotExist();
+  });
+});

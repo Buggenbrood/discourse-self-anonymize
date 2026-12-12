@@ -13,3 +13,5 @@ de:
       error: "Die Anonymisierung konnte nicht bestätigt werden. Lade die Seite neu und prüfe den Kontostatus."
       canceled: "Anonymisierung abgebrochen. Dein Konto bleibt bestehen."
       banner: "Dein Konto ist zur endgültigen Anonymisierung vorgemerkt."
+      immediate_warning: "Dein Konto wird sofort anonymisiert. Du kannst diesen Schritt weder abbrechen noch rückgängig machen. Du wirst auf allen Geräten abgemeldet."
+      immediate_submit: "Jetzt anonymisieren"

@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.4.1
+# version: 0.4.2
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -28,6 +28,10 @@ after_initialize do
     class NoticeMailer < ActionMailer::Base
       include Email::BuildEmailHelper
 
+      def starting(user)
+        build_email(user.email, template: "self_anonymize_starting", recipient_user: user)
+      end
+
       def scheduled(user, deadline)
         build_email(
           user.email,
@@ -37,6 +41,25 @@ after_initialize do
           account_url: "#{Discourse.base_url}/my/preferences/account",
         )
       end
+    end
+
+    def self.send_final_notice(user)
+      # Isolate mail/logging errors without rolling back the credential transaction.
+      User.transaction(requires_new: true) do
+        I18n.with_locale(user.effective_locale) do
+          mail = NoticeMailer.starting(user)
+          Email::Sender.new(mail, :self_anonymize_starting, user).send
+        end
+      end
+    rescue StandardError => e
+      Rails.logger.warn("Self-anonymization notice failed (#{e.class})")
+    end
+
+    def self.anonymize!(user)
+      send_final_notice(user)
+      UserAnonymizer.new(user, user, anonymize_ip: "0.0.0.0").make_anonymous ||
+        raise(ActiveRecord::RecordNotSaved)
+      user.revoke_family_sessions!
     end
 
     class AccountsController < ::ApplicationController
@@ -56,24 +79,29 @@ after_initialize do
             next
           end
 
-          unless STORE.get(identity.id.to_s)
-            RateLimiter.new(nil, "self-anonymize-#{identity.id}", 3, 1.hour).performed!
-            deadline = Time.at(SiteSetting.self_anonymize_delay_hours.hours.from_now.to_f.ceil).utc
-            token = SecureRandom.uuid
-            unless STORE.set(identity.id.to_s, { token: token, deadline: deadline.to_i })
-              raise ActiveRecord::RecordNotSaved
-            end
-            Jobs.enqueue_at(
-              deadline,
-              :finish_self_anonymization,
-              user_id: identity.id,
-              token: token,
-            )
-            Jobs.enqueue(:self_anonymization_notice, user_id: identity.id, token: token)
-            DiscourseSelfAnonymize.notify_change(identity.id)
+          # A previously scheduled request always keeps its cancellation window.
+          if STORE.get(identity.id.to_s)
+            render json: status_json
+            next
           end
-          render json: status_json
+
+          # A dialog opened before a settings change must never authorize an
+          # immediate action when the member was promised a waiting period.
+          mode = request.request_parameters.fetch("mode", "delayed")
+          expected = SiteSetting.self_anonymize_delay_enabled ? "delayed" : "immediate"
+          if mode != expected
+            render json: failed_json, status: :conflict
+          elsif mode == "immediate"
+            DiscourseSelfAnonymize.anonymize!(identity)
+          else
+            schedule(identity)
+            render json: status_json
+          end
         end
+
+        return if performed?
+        log_off_user
+        render json: { anonymized: true }
       end
 
       def destroy
@@ -85,6 +113,18 @@ after_initialize do
       end
 
       private
+
+      def schedule(identity)
+        RateLimiter.new(nil, "self-anonymize-#{identity.id}", 3, 1.hour).performed!
+        deadline = Time.at(SiteSetting.self_anonymize_delay_hours.hours.from_now.to_f.ceil).utc
+        token = SecureRandom.uuid
+        unless STORE.set(identity.id.to_s, { token: token, deadline: deadline.to_i })
+          raise ActiveRecord::RecordNotSaved
+        end
+        Jobs.enqueue_at(deadline, :finish_self_anonymization, user_id: identity.id, token: token)
+        Jobs.enqueue(:self_anonymization_notice, user_id: identity.id, token: token)
+        DiscourseSelfAnonymize.notify_change(identity.id)
+      end
 
       def status_json
         pending = STORE.get(current_user.id.to_s)
@@ -136,9 +176,7 @@ after_initialize do
         next if Time.now.to_i < pending[:deadline]
 
         if identity&.id == user.id && DiscourseSelfAnonymize.allowed?(identity)
-          UserAnonymizer.new(identity, identity, anonymize_ip: "0.0.0.0").make_anonymous ||
-            raise(ActiveRecord::RecordNotSaved)
-          identity.revoke_family_sessions!
+          DiscourseSelfAnonymize.anonymize!(identity)
         end
         store.remove(key)
         DiscourseSelfAnonymize.notify_change(user.id)

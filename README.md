@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.4.1 · [MIT](LICENSE) · English and German
+Version 0.4.2 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -22,7 +22,9 @@ under a randomly generated username. The member loses access to the account.
 3. Read the warning and enter your current username exactly as displayed,
    including capitalization. For example, if the dialog shows `RiverFox`,
    enter `RiverFox` without an `@` prefix.
-4. Select **Schedule anonymization**. Discourse queues an informational email. You stay signed in and can keep using your account.
+4. If the dialog says **Anonymize now**, confirming immediately anonymizes your
+   account and signs you out. There is no cancellation window. Otherwise,
+   select **Schedule anonymization**. Discourse queues an informational email. You stay signed in and can keep using your account.
 5. To withdraw your request, open **Preferences → Account** and select
    **Cancel anonymization**. The page shows the scheduled time in your local
    time zone and the hours, minutes and seconds remaining. Opening the link
@@ -30,7 +32,13 @@ under a randomly generated username. The member loses access to the account.
 
 ## Waiting period and notification
 
-Set `self_anonymize_delay_hours` in the admin settings. The default is 24 hours
+The waiting period is enabled by default. Turn off `self_anonymize_delay_enabled`
+for immediate anonymization of new requests. Existing requests keep their
+deadlines and cancellation controls. In both modes Discourse attempts to send
+a final email to the original address immediately before anonymization starts.
+Delivery may occur later. Email failures do not prevent anonymization.
+
+With the waiting period enabled, set `self_anonymize_delay_hours` in the admin settings. The default is 24 hours
 and the allowed range is 1–720 hours. Changes apply only to new requests.
 The email includes the deadline in UTC and a link to the account page.
 **The request stays active even if email is disabled, delayed or fails.**
