@@ -1,0 +1,29 @@
+.user-preferences {
+  .control-group.delete-account:has(+ .self-anonymize-account) {
+    margin-bottom: 0;
+  }
+
+  .control-group.self-anonymize-account {
+    margin-top: 1.25rem;
+  }
+
+  .delete-account + .control-group.self-anonymize-account {
+    margin-top: 0.5rem;
+  }
+
+  .btn.self-anonymize-open {
+    background: #ff9800;
+    border-radius: 9999px;
+    color: #211500;
+
+    .d-icon {
+      color: currentcolor;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: #ed8500;
+      color: #211500;
+    }
+  }
+}

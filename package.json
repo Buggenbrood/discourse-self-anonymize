@@ -1,0 +1,24 @@
+{
+  "private": true,
+  "devDependencies": {
+    "@discourse/lint-configs": "3.8.2",
+    "eslint": "10.6.0",
+    "prettier": "3.8.1",
+    "stylelint": "17.5.0"
+  },
+  "scripts": {
+    "lint:css": "pnpm stylelint 'assets/stylesheets/**/*.scss' --allow-empty-input",
+    "lint:css:fix": "pnpm stylelint 'assets/stylesheets/**/*.scss' --fix --allow-empty-input",
+    "lint:js": "eslint assets/javascripts admin/assets/javascripts test/javascripts --cache --no-error-on-unmatched-pattern",
+    "lint:js:fix": "eslint assets/javascripts admin/assets/javascripts test/javascripts --fix --no-error-on-unmatched-pattern",
+    "lint:prettier": "pnpm prettier 'assets/stylesheets/**/*.scss' '{assets,admin/assets,test}/javascripts/**/*.{js,gjs,ts,gts,mts,cts}' --check --no-error-on-unmatched-pattern",
+    "lint:prettier:fix": "pnpm prettier 'assets/stylesheets/**/*.scss' '{assets,admin/assets,test}/javascripts/**/*.{js,gjs,ts,gts,mts,cts}' -w --no-error-on-unmatched-pattern"
+  },
+  "engines": {
+    "node": ">= 22",
+    "npm": "please-use-pnpm",
+    "yarn": "please-use-pnpm",
+    "pnpm": "^12"
+  },
+  "packageManager": "pnpm@12.11.2"
+}
