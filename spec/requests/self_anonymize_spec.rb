@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe "Self-anonymization", type: :request do
-  fab!(:user)
+  let(:password) { "Local-test-secret-9246" }
+  let(:user) { Fabricate(:user, password: password) }
   let(:path) { "/self-anonymize.json" }
-  let(:params) { { confirmation: user.username } }
+  let(:params) { { password: password } }
 
   before { SiteSetting.self_anonymize_enabled = true }
 
@@ -32,20 +33,55 @@ RSpec.describe "Self-anonymization", type: :request do
     )
   end
 
-  it "requires the exact username in the request body" do
+  it "rejects incorrect passwords and the previous username confirmation" do
     sign_in(user)
-    [
-      nil,
-      "ANONYMISIEREN",
-      user.username.swapcase,
-      "#{user.username} ",
-      [user.username],
-    ].each do |word|
-      post path, params: { confirmation: word }
+    original = user.email
+    post path, params: { confirmation: user.username }
+    expect(response.status).to eq(422)
+    post path, params: { password: user.username }
+    expect(response.status).to eq(422)
+    post path, params: { password: "#{password} " }
+    expect(response.status).to eq(422)
+    expect(user.reload.email).to eq(original)
+    expect(user.confirm_password?(password)).to be(true)
+  end
+
+  it "only accepts a bounded password string in the body" do
+    sign_in(user)
+    ["", [password], "a" * (UserPassword::MAX_PASSWORD_LENGTH + 1)].each do |value|
+      post path, params: { password: value }
       expect(response.status).to eq(422)
     end
-    post "#{path}?confirmation=#{user.username}"
+    post "#{path}?password=#{password}"
     expect(response.status).to eq(422)
+  end
+
+  it "rejects accounts without a local password" do
+    sign_in(user)
+    user.user_password.destroy!
+    post path, params: params
+    expect(response.status).to eq(403)
+  end
+
+  it "limits repeated attempts even when the next password is correct" do
+    sign_in(user)
+    disabled = RateLimiter.disabled?
+    RateLimiter.enable
+    5.times do
+      post path, params: { password: "incorrect" }
+      expect(response.status).to eq(422)
+    end
+    expect { post path, params: params }.not_to change { user.reload.email }
+    expect(response.status).to eq(429)
+  ensure
+    RateLimiter.disable if disabled
+  end
+
+  it "rejects expired credentials" do
+    sign_in(user)
+    user.user_password.update_column(:password_expired_at, 1.hour.ago)
+    post path, params: params
+    expect(response.status).to eq(403)
   end
 
   it "honors the site switch" do

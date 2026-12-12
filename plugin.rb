@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.3.1
+# version: 0.4.0
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -15,7 +15,9 @@ after_initialize do
     def self.allowed?(user)
       SiteSetting.self_anonymize_enabled && user && user.id.positive? && user.active? &&
         !user.staged? && !user.staff? && !user.suspended? && !user.silenced? &&
-        !user.is_impersonating && !user.anonymous_shadow? &&
+        !user.is_impersonating && !user.anonymous_shadow? && SiteSetting.enable_local_logins &&
+        !SiteSetting.enable_discourse_connect && user.has_password? &&
+        user.user_password.password_expired_at.nil? &&
         !user.email.to_s.end_with?(UserAnonymizer::EMAIL_SUFFIX)
     end
 
@@ -31,7 +33,11 @@ after_initialize do
             raise Discourse::InvalidAccess
           end
 
-          unless request.request_parameters["confirmation"] == identity.username
+          password = request.request_parameters["password"]
+          RateLimiter.new(nil, "self-anonymize-#{identity.id}", 5, 10.minutes).performed!
+          unless password.is_a?(String) && password.present? &&
+                   password.size <= UserPassword::MAX_PASSWORD_LENGTH &&
+                   identity.confirm_password?(password)
             render json: failed_json, status: :unprocessable_content
             next
           end

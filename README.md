@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.3.1 · [MIT](LICENSE) · English and German
+Version 0.4.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -19,9 +19,8 @@ under a randomly generated username. The member loses access to the account.
 1. Open **Preferences → Account** and scroll to the bottom.
 2. Select the orange **Anonymize account** button below the delete button.
    If account deletion is unavailable, look below the save controls.
-3. Read the warning and enter your current username exactly as displayed,
-   including capitalization. For example, if the dialog shows `RiverFox`,
-   enter `RiverFox` without an `@` prefix.
+3. Enter your current local Discourse password in the masked field.
+   Never enter a password from an external identity provider.
 4. Choose **Cancel** to keep your account unchanged or **Permanently anonymize**
    to confirm. Once the operation succeeds, Discourse signs you out on all
    devices and redirects the current browser to the forum home page.
@@ -77,9 +76,14 @@ because it can retain previous account details in the staff log.
 Administrators, moderators, suspended or silenced members, inactive accounts,
 staged users and anonymous profiles cannot use this feature. The server rejects
 API keys and impersonated sessions. The POST endpoint uses Discourse’s CSRF
-protection and checks eligibility and the submitted username while holding
-the account lock. Anyone who controls a valid session can confirm the action.
-Typing a username does not reauthenticate the member.
+protection. While holding the account lock, the server checks eligibility
+and verifies the current password using Discourse's native password checker.
+An incorrect password leaves the account unchanged. Each account can make
+five attempts in ten minutes.
+
+The button requires an active local password. It is unavailable for accounts
+with no password or an expired password, when local logins are disabled, or
+when DiscourseConnect is enabled. There is no username fallback.
 
 ## Compatibility and testing
 

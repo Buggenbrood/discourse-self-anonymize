@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -10,19 +9,17 @@ import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 
 export default class SelfAnonymizeModal extends Component {
-  @service currentUser;
-
-  @tracked confirmation = "";
+  @tracked password = "";
   @tracked busy = false;
-  @tracked failed = false;
+  @tracked error = null;
 
   get disabled() {
-    return this.busy || this.confirmation !== this.currentUser.username;
+    return this.busy || !this.password;
   }
 
   @action
   update(event) {
-    this.confirmation = event.target.value;
+    this.password = event.target.value;
   }
 
   @action
@@ -31,15 +28,22 @@ export default class SelfAnonymizeModal extends Component {
       return;
     }
     this.busy = true;
-    this.failed = false;
+    this.error = null;
     try {
       await ajax("/self-anonymize.json", {
         type: "POST",
-        data: { confirmation: this.confirmation },
+        data: { password: this.password },
       });
       window.location.replace(getURL("/"));
-    } catch {
-      this.failed = true;
+    } catch (error) {
+      this.password = "";
+      if (error.status === 422) {
+        this.error = "self_anonymize.invalid_password";
+      } else if (error.status === 429) {
+        this.error = "self_anonymize.rate_limited";
+      } else {
+        this.error = "self_anonymize.error";
+      }
       this.busy = false;
     }
   }
@@ -54,21 +58,21 @@ export default class SelfAnonymizeModal extends Component {
       <:body>
         <p><strong>{{i18n "self_anonymize.warning"}}</strong></p>
         <p>{{i18n "self_anonymize.content"}}</p>
-        <label for="self-anonymize-confirmation">
+        <label for="self-anonymize-password">
           {{i18n "self_anonymize.prompt"}}
-          <strong><bdi>{{this.currentUser.username}}</bdi></strong>
         </label>
         <input
           autocapitalize="off"
-          autocomplete="off"
+          autocomplete="current-password"
           disabled={{this.busy}}
-          id="self-anonymize-confirmation"
+          id="self-anonymize-password"
           spellcheck="false"
-          type="text"
+          type="password"
+          value={{this.password}}
           {{on "input" this.update}}
         />
-        {{#if this.failed}}
-          <p role="alert">{{i18n "self_anonymize.error"}}</p>
+        {{#if this.error}}
+          <p role="alert">{{i18n this.error}}</p>
         {{/if}}
       </:body>
       <:footer>

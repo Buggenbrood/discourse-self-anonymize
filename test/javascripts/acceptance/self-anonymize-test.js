@@ -8,21 +8,34 @@ acceptance("Self-anonymization", function (needs) {
   needs.user({ can_self_anonymize: true });
   needs.settings({ self_anonymize_enabled: true });
 
-  test("requires an exact match and clears confirmation on cancel", async function (assert) {
+  needs.pretender((server, helper) => {
+    server.post("/self-anonymize.json", () =>
+      helper.response(422, { success: false })
+    );
+  });
+
+  test("clears a rejected password and keeps the dialog open", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    await fillIn("#self-anonymize-password", "wrong-password");
+    await click(".self-anonymize-submit");
+    assert.dom("#self-anonymize-password").hasValue("");
+    assert.dom(".self-anonymize-submit").isDisabled();
+    assert.dom(".self-anonymize-modal [role=alert]").exists();
+  });
+
+  test("masks the password and clears it on cancel", async function (assert) {
     await visit(account);
     assert
       .dom("form > .self-anonymize-account:last-child .self-anonymize-open")
       .exists();
     await click(".self-anonymize-open");
-    assert
-      .dom('label[for="self-anonymize-confirmation"]')
-      .includesText("eviltrout");
-    const input = "#self-anonymize-confirmation";
+    const input = "#self-anonymize-password";
     const submit = ".self-anonymize-submit";
+    assert.dom(input).hasAttribute("type", "password");
+    assert.dom(input).hasAttribute("autocomplete", "current-password");
     assert.dom(submit).isDisabled();
-    await fillIn(input, "Eviltrout");
-    assert.dom(submit).isDisabled();
-    await fillIn(input, "eviltrout");
+    await fillIn(input, "test-secret");
     assert.dom(submit).isEnabled();
     await click(".self-anonymize-cancel");
     await click(".self-anonymize-open");
