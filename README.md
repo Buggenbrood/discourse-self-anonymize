@@ -68,8 +68,8 @@ before proceeding. Once anonymized, the account cannot be restored by this plugi
    ```
 
 3. In the admin settings, search for `self_anonymize_enabled` and enable it.
-   The plugin is disabled by default. Disabling it prevents future requests
-   but cannot restore anonymized accounts.
+   The plugin is disabled by default. Disabling it cancels pending requests
+   and prevents new ones. It cannot restore anonymized accounts.
 
 4. Sign in with an ordinary test account and open **Preferences → Account**.
    Verify that **Anonymize account** appears. Administrators and moderators
@@ -114,7 +114,8 @@ bin/qunit --filter='Ineligible account'
 
 For a manual check, sign in to a disposable account in two browsers. Create
 a topic and a reply. Check the button placement, cancellation and incorrect
-input in both light and dark themes. Cancel one request and check that the account stays active past the deadline.
+input in both light and dark themes. Cancel one request and check that the
+account stays active past the deadline.
 For a second request, wait until the scheduled job runs and verify that both
 sessions end and the topic and reply remain. Check IP records once Sidekiq
 finishes. Verify that staff accounts cannot see the button.

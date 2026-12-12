@@ -127,8 +127,8 @@ after_initialize do
     end
   end
 
-  on(:site_setting_changed) do |name, _old, _new|
-    if name.to_s == "self_anonymize_enabled" && !SiteSetting.self_anonymize_enabled
+  on_enabled_change do |_old, enabled|
+    unless enabled
       PluginStoreRow.where(plugin_name: DiscourseSelfAnonymize::STORE.plugin_name).delete_all
     end
   end

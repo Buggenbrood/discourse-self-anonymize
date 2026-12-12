@@ -56,6 +56,16 @@ RSpec.describe "Self-anonymization", type: :request do
     expect(response.status).to eq(503)
   end
 
+  it "discards pending requests when disabled and re-enabled" do
+    sign_in(user)
+    post path, params: params
+    args = job_args
+    SiteSetting.self_anonymize_enabled = false
+    SiteSetting.self_anonymize_enabled = true
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.not_to change { user.reload.email }
+  end
+
   it "rechecks staff privileges before anonymizing" do
     sign_in(user)
     post path, params: params

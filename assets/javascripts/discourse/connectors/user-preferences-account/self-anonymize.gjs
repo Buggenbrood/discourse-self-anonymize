@@ -18,6 +18,7 @@ export default class SelfAnonymize extends Component {
   @tracked seconds;
   @tracked busy = false;
   @tracked failed = false;
+  @tracked canceled = false;
   revision = 0;
   endTime = 0;
 
@@ -62,6 +63,7 @@ export default class SelfAnonymize extends Component {
   scheduled({ deadline, now }) {
     this.revision++;
     this.failed = false;
+    this.canceled = false;
     this.deadline = deadline;
     this.endTime = Date.now() + (deadline - now) * 1000;
     this.tick();
@@ -91,6 +93,7 @@ export default class SelfAnonymize extends Component {
     this.revision++;
     try {
       this.scheduled(await ajax("/self-anonymize.json", { type: "DELETE" }));
+      this.canceled = true;
     } catch {
       this.failed = true;
     } finally {
@@ -112,6 +115,9 @@ export default class SelfAnonymize extends Component {
         {{#in-element this.accountForm insertBefore=null}}
           <div class="control-group self-anonymize-account">
             <div class="controls">
+              {{#if this.canceled}}
+                <p role="status">{{i18n "self_anonymize.canceled"}}</p>
+              {{/if}}
               {{#if this.failed}}
                 <p role="alert">{{i18n "self_anonymize.error"}}</p>
               {{/if}}

@@ -34,6 +34,7 @@ acceptance("Self-anonymization", function (needs) {
     assert.dom(".self-anonymize-open").doesNotExist();
     assert.dom(".self-anonymize-account [role=timer]").exists();
     await click(".self-anonymize-stop");
+    assert.dom(".self-anonymize-account [role=status]").exists();
     assert.dom(".self-anonymize-stop").doesNotExist();
     assert.dom(".self-anonymize-open").exists();
   });
