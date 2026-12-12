@@ -1,79 +1,72 @@
 # discourse-self-anonymize
 
 > [!WARNING]
-> **Testversion – nicht produktiv einsetzen.** Der manuelle Test auf einer
-> laufenden Discourse-Instanz steht noch aus. Die Anonymisierung ist
-> unwiderruflich. Verwende nur eine separate Testinstanz mit Testkonten
-> und fiktiven Daten.
->
-> **For testing only. Do not use in production.** Manual verification on a
-> running Discourse instance is pending. Anonymization is irreversible.
-> Use an isolated test instance with disposable accounts and synthetic data.
+> **For testing only. Do not use in production.** Anonymization is irreversible.
+> Use an isolated Discourse instance with disposable accounts and synthetic data.
 
-Version 0.3.0 · [MIT](LICENSE) · Deutsch und Englisch
+Version 0.3.1 · [MIT](LICENSE) · English and German
 
-Mitglieder können unter **Einstellungen → Konto → Konto anonymisieren** ihr Konto
-unwiderruflich anonymisieren. Das native Discourse-Fenster verlangt die genaue
-Eingabe des aktuellen Benutzernamens einschließlich Groß- und Kleinschreibung.
-Der Button steht am Ende des Formulars unter dem Löschbutton, sofern dieser
-verfügbar ist. Die Schaltflächen
-und das Fenster verwenden die Farben des aktiven hellen oder dunklen Designs.
+Members can anonymize their own accounts under **Preferences → Account**.
+The orange **Anonymize account** button appears directly below the delete
+button, or below the save controls when account deletion is unavailable.
+The confirmation dialog asks members to type their current username exactly
+as shown, including capitalization.
 
-## Installation auf einer Testinstanz
+## Install on a test instance
 
-Für den Test von [Pull Request #1](https://github.com/Buggenbrood/discourse-self-anonymize/pull/1)
-mit Discourse Docker in `/var/discourse/containers/app.yml` unter dem vorhandenen
-`hooks → after_code → exec` den Klonbefehl an die Liste `cmd` anhängen.
-Bestehende Einträge beibehalten.
+1. Back up your instance. For a standard Discourse Docker installation, open
+   `/var/discourse/containers/app.yml`. Add the clone command below to the
+   existing `hooks → after_code → exec → cmd` list. Keep the existing entries.
+   This command installs the test branch from [pull request #1](https://github.com/Buggenbrood/discourse-self-anonymize/pull/1).
 
-```yaml
-hooks:
-  after_code:
-    - exec:
-        cd: $home/plugins
-        cmd:
-          - git clone -b feature/self-anonymize https://github.com/Buggenbrood/discourse-self-anonymize.git
-```
+   ```yaml
+   hooks:
+     after_code:
+       - exec:
+           cd: $home/plugins
+           cmd:
+             - git clone -b feature/self-anonymize https://github.com/Buggenbrood/discourse-self-anonymize.git
+   ```
 
-Vor dem Neuaufbau ein Backup erstellen.
+2. Rebuild the container.
 
-```sh
-cd /var/discourse
-./launcher rebuild app
-```
+   ```sh
+   cd /var/discourse
+   ./launcher rebuild app
+   ```
 
-In der Administration nach `self_anonymize_enabled` suchen und die standardmäßig
-deaktivierte Option einschalten. Eine Deaktivierung verhindert weitere Aktionen.
-Sie macht abgeschlossene Anonymisierungen nicht rückgängig.
+3. In the admin settings, search for `self_anonymize_enabled` and enable it.
+   The plugin is disabled by default. Disabling it prevents future requests
+   but cannot restore anonymized accounts.
 
-## Sicherheit und Datenschutz
+## What happens to the account?
 
-Nur die angemeldete Person kann das eigene Konto ändern. Administratoren,
-Moderatoren, gesperrte und stummgeschaltete Nutzer sowie inaktive, vorgemerkte
-und anonyme Zweitkonten sind ausgeschlossen. API-Schlüssel und Identitätswechsel
-sind ausgeschlossen. Der POST-Endpunkt übernimmt den CSRF-Schutz von
-ApplicationController. Er prüft die Eingabe im Request-Body und die Berechtigung
-unter der Discourse-Kontosperre. Wer eine gültige Sitzung kontrolliert, kann
-die Aktion ausführen. Die Texteingabe ersetzt keine erneute Anmeldung.
+Discourse’s native [UserAnonymizer](https://github.com/discourse/discourse/blob/main/app/services/user_anonymizer.rb)
+replaces the account identity and keeps posts and topics under a random username.
+The plugin revokes sessions for the account and its anonymous profiles.
+It supplies `0.0.0.0` as the replacement IP address. Keep Sidekiq running
+so Discourse can finish cleaning up IP records in the background.
 
-UserAnonymizer ändert die Identität und erhält Beiträge und Themen. Die
-Ersatz-IP ist 0.0.0.0. Der native Hintergrundjob bereinigt weitere IP-Felder,
-daher muss Sidekiq laufen. Das Plugin widerruft auch weitere Sitzungen des
-Kontos und seiner anonymen Zweitkonten.
+Personal information may remain in posts, quotes, attachments, backups,
+external logs and third-party plugin data. Review `log_anonymizer_details`
+because it can retain previous account details in the staff log.
 
-Texte, Zitate, Anhänge, Backups, externe Logs und fremde Plugin-Daten können
-personenbezogene Angaben enthalten. Prüfe insbesondere die Discourse-Option
-`log_anonymizer_details`, die frühere Kontodaten im Protokoll festhalten kann.
+## Access and confirmation
 
-## Kompatibilität und Tests
+Administrators, moderators, suspended or silenced members, inactive accounts,
+staged users and anonymous profiles cannot use this feature. The server rejects
+API keys and impersonated sessions. The POST endpoint uses Discourse’s CSRF
+protection and checks eligibility and the submitted username while holding
+the account lock. Anyone who controls a valid session can confirm the action.
+Typing a username does not reauthenticate the member.
 
-Quellcodeabgleich mit Discourse 2026.12.0-latest (main). Verwendet unter anderem
-[UserAnonymizer](https://github.com/discourse/discourse/blob/main/app/services/user_anonymizer.rb),
-[User](https://github.com/discourse/discourse/blob/main/app/models/user.rb) und
-den Outlet user-preferences-account. Ältere Versionen können abweichende
-Schnittstellen haben. Vor Produktiveinsatz die CI und eine Testinstanz prüfen.
+## Compatibility and testing
 
-Im Discourse-Checkout mit installiertem Plugin und eingerichteter Testdatenbank:
+The plugin targets Discourse `2026.12.0-latest` and uses the
+`user-preferences-account` outlet. Older versions may have different APIs.
+
+Run these commands from a Discourse checkout with the plugin installed and
+the test database configured.
 
 ```sh
 RAILS_ENV=test bin/rspec plugins/discourse-self-anonymize/spec
@@ -81,7 +74,8 @@ bin/qunit --filter='Self-anonymization'
 bin/qunit --filter='Ineligible account'
 ```
 
-Auf einer Testinstanz ein entbehrliches Konto mit Thema und Antwort verwenden.
-In beiden Farbschemata Abbrechen und Falscheingaben prüfen. Nach Bestätigung
-die Abmeldung in zwei Browsern, den Erhalt der Inhalte und nach Abschluss des
-Jobs die IP-Felder prüfen. Für ein Staff-Konto darf die Aktion nicht erscheinen.
+For a manual check, sign in to a disposable account in two browsers. Create
+a topic and a reply. Check the button placement, cancellation and incorrect
+input in both light and dark themes. After confirmation, verify that both
+sessions end and the topic and reply remain. Check IP records once Sidekiq
+finishes. Verify that staff accounts cannot see the button.

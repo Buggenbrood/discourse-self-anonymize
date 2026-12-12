@@ -2,12 +2,13 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.3.0
+# version: 0.3.1
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
 enabled_site_setting :self_anonymize_enabled
 register_svg_icon "user-secret"
+register_asset "stylesheets/self-anonymize.scss"
 
 after_initialize do
   module ::DiscourseSelfAnonymize

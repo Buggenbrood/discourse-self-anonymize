@@ -37,10 +37,9 @@ export default class SelfAnonymize extends Component {
       {{#if this.accountForm}}
         {{#in-element this.accountForm insertBefore=null}}
           <div class="control-group self-anonymize-account">
-            <br />
             <div class="controls">
               <DButton
-                class="btn-danger self-anonymize-open"
+                class="self-anonymize-open"
                 @action={{this.open}}
                 @icon="user-secret"
                 @label="self_anonymize.title"
