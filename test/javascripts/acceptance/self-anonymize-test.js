@@ -119,15 +119,15 @@ for (const staff of [true, false]) {
   acceptance(`Self-anonymization profile (staff: ${staff})`, function (needs) {
     needs.user({ admin: false, moderator: staff });
     needs.pretender((server, helper) => {
-      server.get("/u/eviltrout.json", () => {
-        const json = cloneJSON(fixturesByUrl["/u/eviltrout.json"]);
+      server.get("/u/charlie.json", () => {
+        const json = cloneJSON(fixturesByUrl["/u/charlie.json"]);
         json.user.self_anonymization_deadline = 1893456000;
         return helper.response(json);
       });
     });
 
     test("restricts the read-only profile notice to staff", async function (assert) {
-      await visit("/u/eviltrout/summary");
+      await visit("/u/charlie/summary");
       if (staff) {
         assert
           .dom(".self-anonymize-profile time")
