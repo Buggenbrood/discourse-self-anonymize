@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.4.0 · [MIT](LICENSE) · English and German
+Version 0.4.1 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -22,8 +22,7 @@ under a randomly generated username. The member loses access to the account.
 3. Read the warning and enter your current username exactly as displayed,
    including capitalization. For example, if the dialog shows `RiverFox`,
    enter `RiverFox` without an `@` prefix.
-4. Select **Schedule anonymization**. Discourse sends a notice to your primary
-   address. You stay signed in and can keep using your account.
+4. Select **Schedule anonymization**. Discourse queues an informational email. You stay signed in and can keep using your account.
 5. To withdraw your request, open **Preferences → Account** and select
    **Cancel anonymization**. The page shows the scheduled time in your local
    time zone and the hours, minutes and seconds remaining. Opening the link
@@ -34,9 +33,11 @@ under a randomly generated username. The member loses access to the account.
 Set `self_anonymize_delay_hours` in the admin settings. The default is 24 hours
 and the allowed range is 1–720 hours. Changes apply only to new requests.
 The email includes the deadline in UTC and a link to the account page.
-If Discourse cannot send the notice, the request is not scheduled. A successful
-send cannot guarantee inbox delivery. Each account can make three new requests
-per hour.
+**The request stays active even if email is disabled, delayed or fails.**
+A persistent banner below the forum header shows the remaining time to
+the signed-in member. It cannot be dismissed or muted. Select **Cancel
+anonymization** there or in the account settings to withdraw the request.
+Each account can make three new requests per hour.
 
 Keep Sidekiq running. Anonymization runs at or after the deadline and signs
 the member out on all devices. A cancellation that reaches the server before

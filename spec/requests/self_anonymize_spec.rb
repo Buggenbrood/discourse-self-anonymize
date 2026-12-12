@@ -14,6 +14,11 @@ RSpec.describe "Self-anonymization", type: :request do
     Jobs::FinishSelfAnonymization.jobs.last.fetch("args").first.symbolize_keys
   end
 
+  def send_notice
+    args = Jobs::SelfAnonymizationNotice.jobs.last.fetch("args").first.symbolize_keys
+    Jobs::SelfAnonymizationNotice.new.execute(args)
+  end
+
   def run_job(args)
     Jobs::FinishSelfAnonymization.new.execute(args)
   end
@@ -21,7 +26,8 @@ RSpec.describe "Self-anonymization", type: :request do
   it "sends a notice, preserves the session and lets the member cancel" do
     sign_in(user)
     SiteSetting.self_anonymize_delay_hours = 3
-    expect { post path, params: params }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect { post path, params: params }.to change { Jobs::SelfAnonymizationNotice.jobs.size }.by(1)
+    expect { send_notice }.to change { ActionMailer::Base.deliveries.size }.by(1)
     expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
     deadline = response.parsed_body["deadline"]
     expect(deadline).to be_within(2).of(3.hours.from_now.to_i)
@@ -29,7 +35,7 @@ RSpec.describe "Self-anonymization", type: :request do
     SiteSetting.self_anonymize_delay_hours = 1
     get path
     expect(response.parsed_body["deadline"]).to eq(deadline)
-    expect { post path, params: params }.not_to change { ActionMailer::Base.deliveries.size }
+    expect { post path, params: params }.not_to change { Jobs::SelfAnonymizationNotice.jobs.size }
     delete path
     expect(response.parsed_body["deadline"]).to be_nil
     freeze_time(4.hours.from_now)
@@ -49,11 +55,34 @@ RSpec.describe "Self-anonymization", type: :request do
     expect { run_job(replacement) }.not_to change { user.reload.email }
   end
 
-  it "does not schedule without a notification" do
+  it "still anonymizes when outgoing email is disabled" do
     sign_in(user)
     SiteSetting.disable_emails = "yes"
-    expect { post path, params: params }.not_to change { Jobs::FinishSelfAnonymization.jobs.size }
-    expect(response.status).to eq(503)
+    post path, params: params
+    expect(response.status).to eq(200)
+    expect { send_notice }.not_to change { ActionMailer::Base.deliveries.size }
+    args = job_args
+    freeze_time(25.hours.from_now)
+    expect { run_job(args) }.to change { user.reload.email }
+  end
+
+  it "keeps the request active and cancelable after a delivery exception" do
+    sign_in(user)
+    post path, params: params
+    deadline = response.parsed_body.fetch("deadline")
+    Email::Sender.any_instance.stubs(:send).raises(IOError)
+    expect { send_notice }.to raise_error(IOError)
+    get path
+    expect(response.parsed_body["deadline"]).to eq(deadline)
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+  end
+
+  it "skips a queued notice after cancellation" do
+    sign_in(user)
+    post path, params: params
+    delete path
+    expect { send_notice }.not_to change { ActionMailer::Base.deliveries.size }
   end
 
   it "discards pending requests when disabled and re-enabled" do

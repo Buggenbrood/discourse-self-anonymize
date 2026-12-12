@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.4.0
+# version: 0.4.1
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -20,6 +20,10 @@ after_initialize do
     end
 
     STORE = PluginStore.new("self-anonymize-pending")
+
+    def self.notify_change(id)
+      DB.after_commit { MessageBus.publish("/self-anonymization/#{id}", {}, user_ids: [id]) }
+    end
 
     class NoticeMailer < ActionMailer::Base
       include Email::BuildEmailHelper
@@ -55,12 +59,6 @@ after_initialize do
           unless STORE.get(identity.id.to_s)
             RateLimiter.new(nil, "self-anonymize-#{identity.id}", 3, 1.hour).performed!
             deadline = Time.at(SiteSetting.self_anonymize_delay_hours.hours.from_now.to_f.ceil).utc
-            mail = NoticeMailer.scheduled(identity, deadline)
-            unless Email::Sender.new(mail, :self_anonymize_notice, identity).send.is_a?(EmailLog)
-              render json: failed_json, status: :service_unavailable
-              next
-            end
-
             token = SecureRandom.uuid
             unless STORE.set(identity.id.to_s, { token: token, deadline: deadline.to_i })
               raise ActiveRecord::RecordNotSaved
@@ -71,6 +69,8 @@ after_initialize do
               user_id: identity.id,
               token: token,
             )
+            Jobs.enqueue(:self_anonymization_notice, user_id: identity.id, token: token)
+            DiscourseSelfAnonymize.notify_change(identity.id)
           end
           render json: status_json
         end
@@ -79,6 +79,7 @@ after_initialize do
       def destroy
         with_account do |identity|
           STORE.remove(identity.id.to_s)
+          DiscourseSelfAnonymize.notify_change(identity.id)
           render json: status_json
         end
       end
@@ -103,6 +104,23 @@ after_initialize do
     end
   end
 
+  class ::Jobs::SelfAnonymizationNotice < ::Jobs::Base
+    def execute(args)
+      return unless SiteSetting.self_anonymize_enabled
+      pending = DiscourseSelfAnonymize::STORE.get(args[:user_id].to_s)
+      return unless pending && pending[:token] == args[:token]
+      return if pending[:deadline] <= Time.now.to_i
+
+      user = User.find_by(id: args[:user_id])
+      return unless user
+
+      I18n.with_locale(user.effective_locale) do
+        mail = DiscourseSelfAnonymize::NoticeMailer.scheduled(user, Time.at(pending[:deadline]))
+        Email::Sender.new(mail, :self_anonymize_notice, user).send
+      end
+    end
+  end
+
   class ::Jobs::FinishSelfAnonymization < ::Jobs::Base
     def execute(args)
       store = DiscourseSelfAnonymize::STORE
@@ -123,6 +141,7 @@ after_initialize do
           identity.revoke_family_sessions!
         end
         store.remove(key)
+        DiscourseSelfAnonymize.notify_change(user.id)
       end
     end
   end
@@ -136,7 +155,8 @@ after_initialize do
   add_to_serializer(:current_user, :can_self_anonymize) { DiscourseSelfAnonymize.allowed?(object) }
 
   add_to_serializer(:current_user, :self_anonymization_pending) do
-    DiscourseSelfAnonymize::STORE.get(object.id.to_s).present?
+    pending = DiscourseSelfAnonymize::STORE.get(object.id.to_s)
+    { deadline: pending[:deadline], now: Time.now.to_f } if pending
   end
 
   Discourse::Application.routes.prepend do

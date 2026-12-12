@@ -33,10 +33,24 @@ acceptance("Self-anonymization", function (needs) {
     await click(".self-anonymize-submit");
     assert.dom(".self-anonymize-open").doesNotExist();
     assert.dom(".self-anonymize-account [role=timer]").exists();
+    assert.dom(".self-anonymize-banner [role=timer]").exists();
+    assert.dom(".self-anonymize-banner button").exists({ count: 1 });
     await click(".self-anonymize-stop");
+    assert.dom(".self-anonymize-banner").doesNotExist();
     assert.dom(".self-anonymize-account [role=status]").exists();
     assert.dom(".self-anonymize-stop").doesNotExist();
     assert.dom(".self-anonymize-open").exists();
+  });
+
+  test("keeps the warning across navigation until the request is canceled", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    await fillIn("#self-anonymize-confirmation", "eviltrout");
+    await click(".self-anonymize-submit");
+    await visit("/latest");
+    assert.dom(".self-anonymize-banner").exists();
+    await click(".self-anonymize-banner-stop");
+    assert.dom(".self-anonymize-banner").doesNotExist();
   });
 
   test("requires an exact match and clears confirmation on cancel", async function (assert) {

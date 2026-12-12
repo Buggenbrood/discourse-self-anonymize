@@ -2,7 +2,7 @@ en:
   js:
     self_anonymize:
       title: "Anonymize account"
-      warning: "Waiting period in hours: %{hours}. We will email you a notice. You can cancel here during the waiting period. After that, your account will be permanently anonymized and you will be signed out on all devices."
+      warning: "Waiting period in hours: %{hours}. The request stays active even if you receive no email. You can cancel here during the waiting period. After that, your account will be permanently anonymized and you will be signed out on all devices."
       submit: "Schedule anonymization"
       deadline: "Anonymization scheduled for %{date} (local time)."
       remaining: "Time remaining (hh:mm:ss): %{time}"
@@ -12,3 +12,4 @@ en:
       prompt: "Enter your username exactly as shown:"
       error: "Anonymization could not be confirmed. Reload the page and check your account status."
       canceled: "Anonymization canceled. Your account will remain active."
+      banner: "Your account is scheduled for permanent anonymization."
