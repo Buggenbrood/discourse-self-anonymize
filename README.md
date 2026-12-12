@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.4.0 · [MIT](LICENSE) · English and German
+Version 0.5.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -19,8 +19,11 @@ under a randomly generated username. The member loses access to the account.
 1. Open **Preferences → Account** and scroll to the bottom.
 2. Select the orange **Anonymize account** button below the delete button.
    If account deletion is unavailable, look below the save controls.
-3. Enter your current local Discourse password in the masked field.
-   Never enter a password from an external identity provider.
+3. Follow the confirmation prompt configured by your administrator. For email,
+   select **Request security code**, then enter the six digits from your inbox
+   in the same browser session. Requesting a code does not change your account.
+   For password confirmation, use only your local Discourse password.
+   For username confirmation, match the displayed name exactly.
 4. Choose **Cancel** to keep your account unchanged or **Permanently anonymize**
    to confirm. Once the operation succeeds, Discourse signs you out on all
    devices and redirects the current browser to the forum home page.
@@ -49,13 +52,41 @@ under a randomly generated username. The member loses access to the account.
    ./launcher rebuild app
    ```
 
-3. In the admin settings, search for `self_anonymize_enabled` and enable it.
+3. In the admin settings, search for `self_anonymize`, select a method as
+   described below, then turn on `self_anonymize_enabled`.
    The plugin is disabled by default. Disabling it prevents future requests
    but cannot restore anonymized accounts.
 
 4. Sign in with an ordinary test account and open **Preferences → Account**.
    Verify that **Anonymize account** appears. Administrators and moderators
    cannot see this button on their own accounts.
+
+## Choose a confirmation method
+
+The `self_anonymize_method` setting applies to the whole site. Email is the
+default, including when upgrading an enabled installation. Check outgoing
+mail before upgrading. No method automatically falls back to another.
+
+| Method | DiscourseConnect / SSO | What the member must do |
+| --- | --- | --- |
+| `email` (recommended) | Supported with a confirmed primary email and working mail delivery | Enter a single-use code sent to that address. |
+| `username` | Supported | Type the exact username. This helps prevent mistakes but does not verify identity. |
+| `password` | Unavailable with DiscourseConnect or disabled local logins | Enter a valid, unexpired local Discourse password. Never use an identity provider password. |
+
+If the account cannot use the chosen method, the button is hidden and the server
+rejects the request. Anonymization only affects Discourse. The external account
+remains active and the identity provider may create a new Discourse account
+at the next sign-in.
+
+| Email setting | Default | Allowed range |
+| --- | --- | --- |
+| `self_anonymize_code_minutes` | 10 minutes | 1–30 |
+| `self_anonymize_code_attempts` | 5 failures per code | 1–10 |
+| `self_anonymize_resend_seconds` | 60 seconds | 30–300 |
+
+Each account can request up to six codes per hour. A new code replaces the
+previous one. The plugin stores a keyed digest in Redis, bound to the account,
+browser session and email address. A successful check consumes the code.
 
 ## What happens to the account?
 
@@ -77,13 +108,9 @@ Administrators, moderators, suspended or silenced members, inactive accounts,
 staged users and anonymous profiles cannot use this feature. The server rejects
 API keys and impersonated sessions. The POST endpoint uses Discourse’s CSRF
 protection. While holding the account lock, the server checks eligibility
-and verifies the current password using Discourse's native password checker.
-An incorrect password leaves the account unchanged. Each account can make
-five attempts in ten minutes.
-
-The button requires an active local password. It is unavailable for accounts
-with no password or an expired password, when local logins are disabled, or
-when DiscourseConnect is enabled. There is no username fallback.
+and checks the configured method before anonymizing the account. In password
+mode, Discourse verifies the password with a limit of five attempts per
+account in ten minutes.
 
 ## Compatibility and testing
 

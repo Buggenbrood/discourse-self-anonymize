@@ -1,3 +1,15 @@
 de:
   site_settings:
     self_anonymize_enabled: "Mitgliedern erlauben, ihr eigenes Konto dauerhaft zu anonymisieren."
+    self_anonymize_method: "Bestätigungsmethode. E-Mail (empfohlen) erfordert eine bestätigte Adresse und funktioniert mit SSO. Der Benutzername funktioniert mit SSO, schützt aber nur vor Versehen. Passwort erfordert ein gültiges lokales Passwort und lokale Anmeldung. Bei DiscourseConnect bleibt der Button damit ausgeblendet. Kein automatischer Wechsel der Methode."
+    self_anonymize_code_minutes: "Gültigkeitsdauer des E-Mail-Codes in Minuten."
+    self_anonymize_code_attempts: "Maximale Anzahl an Fehlversuchen pro E-Mail-Code."
+    self_anonymize_resend_seconds: "Mindestabstand zwischen zwei Code-Anforderungen pro Konto in Sekunden."
+  self_anonymize_mail:
+    subject_template: "[%{site_name}] Anonymisierung deines Kontos bestätigen"
+    text_body_template: |
+      Dein Code für die endgültige Anonymisierung deines Kontos auf %{site_name} lautet **%{code}**.
+
+      Gültigkeitsdauer in Minuten: %{minutes}. Gib den Code nur im Dialog zur Anonymisierung ein und teile ihn mit niemandem.
+
+      Falls du den Code nicht angefordert hast, gib ihn nicht ein. Prüfe deine aktiven Sitzungen und kontaktiere das Team.

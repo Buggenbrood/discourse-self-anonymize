@@ -6,7 +6,82 @@ RSpec.describe "Self-anonymization", type: :request do
   let(:path) { "/self-anonymize.json" }
   let(:params) { { password: password } }
 
-  before { SiteSetting.self_anonymize_enabled = true }
+  before do
+    SiteSetting.self_anonymize_enabled = true
+    SiteSetting.self_anonymize_method = "password"
+  end
+
+  it "does not fall back when local login is unavailable" do
+    sign_in(user)
+    SiteSetting.enable_local_logins = false
+    post path, params: { username: user.username }
+    expect(response.status).to eq(403)
+  end
+
+  it "accepts the exact username only in username mode" do
+    SiteSetting.self_anonymize_method = "username"
+    sign_in(user)
+    post path, params: params
+    expect(response.status).to eq(422)
+    post path, params: { username: user.username }
+    expect(response.status).to eq(200)
+  end
+
+  context "with email confirmation" do
+    let(:send_path) { "/self-anonymize/code.json" }
+
+    before do
+      SiteSetting.self_anonymize_method = "email"
+      SiteSetting.disable_emails = "no"
+      sign_in(user)
+    end
+
+    def request_code
+      post send_path
+      expect(response.status).to eq(200)
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.to).to eq([user.email])
+      code = (mail.text_part || mail).body.decoded[/\b[0-9]{6}\b/]
+      expect(code).to be_present
+      expect(response.body).not_to include(code)
+      code
+    end
+
+    it "supports passwordless accounts and only accepts the emailed code" do
+      user.user_password.destroy!
+      code = request_code
+      post path, params: { username: user.username }
+      expect(response.status).to eq(422)
+      post path, params: { verification_code: code }
+      expect(response.status).to eq(200)
+      expect(user.reload.email).to end_with("@anonymized.invalid")
+      expect(Discourse.redis.get("self-anonymize:#{user.id}")).to be_nil
+    end
+
+    it "invalidates a code after the configured attempt limit" do
+      SiteSetting.self_anonymize_code_attempts = 1
+      code = request_code
+      post path, params: { verification_code: "invalid" }
+      expect(response.status).to eq(422)
+      post path, params: { verification_code: code }
+      expect(response.status).to eq(422)
+    end
+
+    it "rejects a code after expiry" do
+      code = request_code
+      freeze_time(11.minutes.from_now)
+      post path, params: { verification_code: code }
+      expect(response.status).to eq(422)
+    end
+
+    it "rejects the code in another session" do
+      code = request_code
+      sign_out
+      sign_in(user)
+      post path, params: { verification_code: code }
+      expect(response.status).to eq(422)
+    end
+  end
 
   it "requires a session" do
     post path, params: params

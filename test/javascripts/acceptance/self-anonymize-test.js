@@ -6,7 +6,10 @@ const account = "/u/eviltrout/preferences/account";
 
 acceptance("Self-anonymization", function (needs) {
   needs.user({ can_self_anonymize: true });
-  needs.settings({ self_anonymize_enabled: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_method: "password",
+  });
 
   needs.pretender((server, helper) => {
     server.post("/self-anonymize.json", () =>
@@ -46,10 +49,54 @@ acceptance("Self-anonymization", function (needs) {
 
 acceptance("Ineligible account", function (needs) {
   needs.user({ can_self_anonymize: false });
-  needs.settings({ self_anonymize_enabled: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_method: "password",
+  });
 
   test("hides the action", async function (assert) {
     await visit(account);
     assert.dom(".self-anonymize-open").doesNotExist();
+  });
+});
+
+acceptance("Self-anonymization with email", function (needs) {
+  needs.user({ can_self_anonymize: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_method: "email",
+  });
+  needs.pretender((server, helper) => {
+    server.post("/self-anonymize/code.json", () =>
+      helper.response({ success: true })
+    );
+  });
+
+  test("requests an email without submitting the account action", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    assert.dom("#self-anonymize-password").doesNotExist();
+    await click(".self-anonymize-send");
+    assert.dom(".self-anonymize-modal [role=status]").exists();
+    await fillIn("#self-anonymize-code", "12345");
+    assert.dom(".self-anonymize-submit").isDisabled();
+    await fillIn("#self-anonymize-code", "012345");
+    assert.dom(".self-anonymize-submit").isEnabled();
+  });
+});
+
+acceptance("Self-anonymization with username", function (needs) {
+  needs.user({ can_self_anonymize: true });
+  needs.settings({
+    self_anonymize_enabled: true,
+    self_anonymize_method: "username",
+  });
+  test("requires the exact username", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-open");
+    await fillIn("#self-anonymize-username", "Eviltrout");
+    assert.dom(".self-anonymize-submit").isDisabled();
+    await fillIn("#self-anonymize-username", "eviltrout");
+    assert.dom(".self-anonymize-submit").isEnabled();
   });
 });
