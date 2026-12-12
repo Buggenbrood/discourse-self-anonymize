@@ -10,11 +10,13 @@
 > running Discourse instance is pending. Anonymization is irreversible.
 > Use an isolated test instance with disposable accounts and synthetic data.
 
-Version 0.2.0 · [MIT](LICENSE) · Deutsch und Englisch
+Version 0.3.0 · [MIT](LICENSE) · Deutsch und Englisch
 
 Mitglieder können unter **Einstellungen → Konto → Konto anonymisieren** ihr Konto
 unwiderruflich anonymisieren. Das native Discourse-Fenster verlangt die genaue
-Eingabe von `ANONYMISIEREN`, auch bei englischer Oberfläche. Die Schaltflächen
+Eingabe des aktuellen Benutzernamens einschließlich Groß- und Kleinschreibung.
+Der Button steht am Ende des Formulars unter dem Löschbutton, sofern dieser
+verfügbar ist. Die Schaltflächen
 und das Fenster verwenden die Farben des aktiven hellen oder dunklen Designs.
 
 ## Installation auf einer Testinstanz

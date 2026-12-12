@@ -3,7 +3,7 @@
 RSpec.describe "Self-anonymization", type: :request do
   fab!(:user)
   let(:path) { "/self-anonymize.json" }
-  let(:params) { { confirmation: "ANONYMISIEREN" } }
+  let(:params) { { confirmation: user.username } }
 
   before { SiteSetting.self_anonymize_enabled = true }
 
@@ -32,13 +32,19 @@ RSpec.describe "Self-anonymization", type: :request do
     )
   end
 
-  it "requires the exact word in the request body" do
+  it "requires the exact username in the request body" do
     sign_in(user)
-    [nil, "anonymisieren", "ANONYMISIEREN ", ["ANONYMISIEREN"]].each do |word|
+    [
+      nil,
+      "ANONYMISIEREN",
+      user.username.swapcase,
+      "#{user.username} ",
+      [user.username],
+    ].each do |word|
       post path, params: { confirmation: word }
       expect(response.status).to eq(422)
     end
-    post "#{path}?confirmation=ANONYMISIEREN"
+    post "#{path}?confirmation=#{user.username}"
     expect(response.status).to eq(422)
   end
 

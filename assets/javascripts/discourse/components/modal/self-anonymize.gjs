@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -9,12 +10,14 @@ import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 
 export default class SelfAnonymizeModal extends Component {
+  @service currentUser;
+
   @tracked confirmation = "";
   @tracked busy = false;
   @tracked failed = false;
 
   get disabled() {
-    return this.busy || this.confirmation !== "ANONYMISIEREN";
+    return this.busy || this.confirmation !== this.currentUser.username;
   }
 
   @action
@@ -53,11 +56,14 @@ export default class SelfAnonymizeModal extends Component {
         <p>{{i18n "self_anonymize.content"}}</p>
         <label for="self-anonymize-confirmation">
           {{i18n "self_anonymize.prompt"}}
+          <strong><bdi>{{this.currentUser.username}}</bdi></strong>
         </label>
         <input
+          autocapitalize="off"
           autocomplete="off"
           disabled={{this.busy}}
           id="self-anonymize-confirmation"
+          spellcheck="false"
           type="text"
           {{on "input" this.update}}
         />
