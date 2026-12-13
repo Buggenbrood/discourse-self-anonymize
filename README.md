@@ -1,13 +1,5 @@
 # discourse-self-anonymize
 
-> [!WARNING]
-> **Use this plugin at your own risk.** Account anonymization is irreversible.
-> Back up your instance and test the plugin with a disposable account before
-> enabling it in production.
-
-This plugin was developed using AI and successfully tested in a Discourse
-test environment.
-
 Version 0.6.1 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
@@ -153,3 +145,8 @@ account stays active past the deadline.
 For a second request, wait until the scheduled job runs and verify that both
 sessions end and the topic and reply remain. Check IP records once Sidekiq
 finishes. Verify that staff accounts cannot see the button.
+
+---
+
+This plugin was developed using AI and successfully tested in a Discourse
+test environment.
