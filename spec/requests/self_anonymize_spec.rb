@@ -140,6 +140,34 @@ RSpec.describe "Self-anonymization", type: :request do
     expect { run_job(args) }.to change { user.reload.email }
   end
 
+  it "keeps the plugin loaded and exposes the pending deadline when requests are off" do
+    sign_in(user)
+    post path, params: params
+    deadline = response.parsed_body.fetch("deadline")
+    SiteSetting.self_anonymize_enabled = false
+
+    plugin = Discourse.plugins_by_name.fetch("discourse-self-anonymize")
+    expect(Discourse.find_plugins({})).to include(plugin)
+    data =
+      CurrentUserSerializer
+        .new(user, scope: Guardian.new(user), root: false)
+        .as_json
+        .with_indifferent_access
+    expect(data[:can_self_anonymize]).to be(false)
+    expect(data[:self_anonymization_pending][:deadline]).to eq(deadline)
+
+    sign_out
+    sign_in(Fabricate(:moderator))
+    get "/u/#{user.username}.json"
+    expect(response.parsed_body.fetch("user")["self_anonymization_deadline"]).to eq(deadline)
+    sign_out
+    sign_in(user)
+    delete path
+    expect(response.parsed_body["deadline"]).to be_nil
+    post path, params: params
+    expect(response.status).to eq(403)
+  end
+
   it "allows the owner to cancel after the site switch is turned off" do
     sign_in(user)
     post path, params: params

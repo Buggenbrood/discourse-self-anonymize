@@ -2,11 +2,12 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.5.0
+# version: 0.5.1
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
-enabled_site_setting :self_anonymize_enabled
+# self_anonymize_enabled controls new requests only. Registering it as the
+# plugin-wide switch would remove the profile and cancellation UI from Discourse.
 register_svg_icon "user-secret"
 register_asset "stylesheets/self-anonymize.scss"
 
@@ -190,7 +191,6 @@ after_initialize do
   add_to_serializer(
     :user,
     :self_anonymization_deadline,
-    respect_plugin_enabled: false,
     include_condition: -> { scope&.is_staff? && !scope.user.is_impersonating },
   ) { DiscourseSelfAnonymize::STORE.get(object.id.to_s)&.fetch(:deadline) }
 
@@ -201,7 +201,6 @@ after_initialize do
   add_to_serializer(
     :current_user,
     :self_anonymization_pending,
-    respect_plugin_enabled: false,
     include_condition: -> { !object.is_impersonating },
   ) do
     pending = DiscourseSelfAnonymize::STORE.get(object.id.to_s)
