@@ -1,6 +1,6 @@
 de:
   site_settings:
-    self_anonymize_enabled: "Neue Anträge auf Selbstanonymisierung zulassen. Bestehende Anträge bleiben auch beim Abschalten gültig."
+    self_anonymize_enabled: "Neue Anträge auf Selbstanonymisierung zulassen. Auch bei deaktivierter Einstellung bleiben laufende Anträge sichtbar. Das Mitglied kann weiterhin abbrechen und das Team sieht den Termin im Profil."
     self_anonymize_delay_enabled: "Wartezeit für neue Anträge aktivieren. Wenn ausgeschaltet, wird das Konto sofort nach der Bestätigung anonymisiert. Bestehende Anträge behalten ihre Frist."
     self_anonymize_delay_hours: "Wartezeit in Stunden bis zur Anonymisierung (1–720). Änderungen gelten nur für neue Anträge."
   self_anonymize_notice:

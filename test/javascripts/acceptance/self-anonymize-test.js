@@ -118,6 +118,7 @@ acceptance("Self-anonymization without delay", function (needs) {
 for (const staff of [true, false]) {
   acceptance(`Self-anonymization profile (staff: ${staff})`, function (needs) {
     needs.user({ admin: false, moderator: staff });
+    needs.settings({ self_anonymize_enabled: false });
     needs.pretender((server, helper) => {
       server.get("/u/charlie.json", () => {
         const json = cloneJSON(fixturesByUrl["/u/charlie.json"]);
@@ -139,3 +140,33 @@ for (const staff of [true, false]) {
     });
   });
 }
+
+acceptance("Self-anonymization with new requests disabled", function (needs) {
+  needs.settings({ self_anonymize_enabled: false });
+  needs.user({
+    can_self_anonymize: false,
+    self_anonymization_pending: { deadline: 87400, now: 1000 },
+  });
+
+  needs.pretender((server, helper) => {
+    let deadline = 87400;
+    server.get("/self-anonymize.json", () =>
+      helper.response({ deadline, now: 1000 })
+    );
+    server.delete("/self-anonymize.json", () => {
+      deadline = null;
+      return helper.response({ deadline, now: 1001 });
+    });
+  });
+
+  test("restores the banner and allows cancellation without enabling new requests", async function (assert) {
+    await visit("/latest");
+    assert.dom(".self-anonymize-banner-stop").exists();
+    await visit(account);
+    assert.dom(".self-anonymize-account [role=timer]").exists();
+    await click(".self-anonymize-stop");
+    assert.dom(".self-anonymize-banner").doesNotExist();
+    assert.dom(".self-anonymize-open").doesNotExist();
+    assert.dom(".self-anonymize-stop").doesNotExist();
+  });
+});
