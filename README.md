@@ -53,7 +53,7 @@ execution starts prevents the job from acting. The job checks the account, reque
 
 ## Staff visibility and cancellation
 
-Administrators and moderators see a read-only notice above the member’s profile
+Administrators and moderators see a read-only notice inside the profile, above the member’s name,
 with the scheduled date, time and time zone. Public profiles and ordinary
 members do not receive this field. Reload the profile to see the latest status.
 

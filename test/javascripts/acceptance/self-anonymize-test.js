@@ -130,7 +130,7 @@ for (const staff of [true, false]) {
       await visit("/u/charlie/summary");
       if (staff) {
         assert
-          .dom(".self-anonymize-profile time")
+          .dom(".user-main > div > .self-anonymize-profile time")
           .hasAttribute("datetime", "2030-01-01T00:00:00.000Z");
         assert.dom(".self-anonymize-profile button").doesNotExist();
       } else {
