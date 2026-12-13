@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.4.2 · [MIT](LICENSE) · English and German
+Version 0.5.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -49,8 +49,19 @@ Each account can make three new requests per hour.
 
 Keep Sidekiq running. Anonymization runs at or after the deadline and signs
 the member out on all devices. A cancellation that reaches the server before
-execution starts prevents the job from acting. The job rechecks eligibility
-before proceeding. Once anonymized, the account cannot be restored by this plugin.
+execution starts prevents the job from acting. The job checks the account, request ID and deadline before proceeding. Once anonymized, the account cannot be restored by this plugin.
+
+## Staff visibility and cancellation
+
+Administrators and moderators see a read-only notice inside the profile, above the member’s name,
+with the scheduled date, time and time zone. Public profiles and ordinary
+members do not receive this field. Reload the profile to see the latest status.
+
+Only the member can cancel from their own signed-in session. Staff cannot
+cancel through impersonation or an API key. A subsequent suspension, silence,
+role change or change to the plugin settings does not invalidate a confirmed
+request. A suspended member may be unable to sign in to cancel. The original
+deadline still applies. The plugin and Sidekiq must remain installed and running.
 
 ## Install from main with Discourse Docker
 
@@ -77,8 +88,7 @@ before proceeding. Once anonymized, the account cannot be restored by this plugi
    ```
 
 3. In the admin settings, search for `self_anonymize_enabled` and enable it.
-   The plugin is disabled by default. Disabling it cancels pending requests
-   and prevents new ones. It cannot restore anonymized accounts.
+   The plugin is disabled by default. Turning it off blocks new requests only. It cannot restore anonymized accounts.
 
 4. Sign in with an ordinary test account and open **Preferences → Account**.
    Verify that **Anonymize account** appears. Administrators and moderators
@@ -101,7 +111,7 @@ because it can retain previous account details in the staff log.
 ## Access and confirmation
 
 Administrators, moderators, suspended or silenced members, inactive accounts,
-staged users and anonymous profiles cannot use this feature. The server rejects
+staged users and anonymous profiles cannot submit new requests. The server rejects
 API keys and impersonated sessions. The POST endpoint uses Discourse’s CSRF
 protection and checks eligibility and the submitted username while holding
 the account lock. Anyone who controls a valid session can confirm the action.

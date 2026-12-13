@@ -1,6 +1,6 @@
 en:
   site_settings:
-    self_anonymize_enabled: "Allow members to permanently anonymize their own accounts."
+    self_anonymize_enabled: "Allow new self-anonymization requests. Turning this off leaves existing requests in effect."
     self_anonymize_delay_enabled: "Allow a waiting period for new requests. Turn off to anonymize immediately after confirmation. Existing requests keep their deadlines."
     self_anonymize_delay_hours: "Waiting period in hours before anonymization (1–720). Changes apply only to new requests."
   self_anonymize_notice:

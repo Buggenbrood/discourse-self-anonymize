@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.4.2
+# version: 0.5.0
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -12,7 +12,7 @@ register_asset "stylesheets/self-anonymize.scss"
 
 after_initialize do
   module ::DiscourseSelfAnonymize
-    def self.allowed?(user)
+    def self.can_request?(user)
       SiteSetting.self_anonymize_enabled && user && user.id.positive? && user.active? &&
         !user.staged? && !user.staff? && !user.suspended? && !user.silenced? &&
         !user.is_impersonating && !user.anonymous_shadow? &&
@@ -63,7 +63,8 @@ after_initialize do
     end
 
     class AccountsController < ::ApplicationController
-      requires_plugin "discourse-self-anonymize"
+      # Only creation is gated by the switch. Members must still be able
+      # to inspect and withdraw requests accepted before it was turned off.
       requires_login
       before_action :require_own_session
 
@@ -73,7 +74,7 @@ after_initialize do
 
       def create
         with_account do |identity|
-          raise Discourse::InvalidAccess unless DiscourseSelfAnonymize.allowed?(identity)
+          raise Discourse::InvalidAccess unless DiscourseSelfAnonymize.can_request?(identity)
           unless request.request_parameters["confirmation"] == identity.username
             render json: failed_json, status: :unprocessable_content
             next
@@ -146,7 +147,6 @@ after_initialize do
 
   class ::Jobs::SelfAnonymizationNotice < ::Jobs::Base
     def execute(args)
-      return unless SiteSetting.self_anonymize_enabled
       pending = DiscourseSelfAnonymize::STORE.get(args[:user_id].to_s)
       return unless pending && pending[:token] == args[:token]
       return if pending[:deadline] <= Time.now.to_i
@@ -175,7 +175,10 @@ after_initialize do
         next unless pending && pending[:token] == args[:token]
         next if Time.now.to_i < pending[:deadline]
 
-        if identity&.id == user.id && DiscourseSelfAnonymize.allowed?(identity)
+        # Eligibility was established at confirmation. Later moderation, role
+        # and settings changes cannot revoke the member's decision.
+        next unless identity&.id == user.id
+        unless identity.email.to_s.end_with?(UserAnonymizer::EMAIL_SUFFIX)
           DiscourseSelfAnonymize.anonymize!(identity)
         end
         store.remove(key)
@@ -184,15 +187,23 @@ after_initialize do
     end
   end
 
-  on_enabled_change do |_old, enabled|
-    unless enabled
-      PluginStoreRow.where(plugin_name: DiscourseSelfAnonymize::STORE.plugin_name).delete_all
-    end
+  add_to_serializer(
+    :user,
+    :self_anonymization_deadline,
+    respect_plugin_enabled: false,
+    include_condition: -> { scope&.is_staff? && !scope.user.is_impersonating },
+  ) { DiscourseSelfAnonymize::STORE.get(object.id.to_s)&.fetch(:deadline) }
+
+  add_to_serializer(:current_user, :can_self_anonymize) do
+    DiscourseSelfAnonymize.can_request?(object)
   end
 
-  add_to_serializer(:current_user, :can_self_anonymize) { DiscourseSelfAnonymize.allowed?(object) }
-
-  add_to_serializer(:current_user, :self_anonymization_pending) do
+  add_to_serializer(
+    :current_user,
+    :self_anonymization_pending,
+    respect_plugin_enabled: false,
+    include_condition: -> { !object.is_impersonating },
+  ) do
     pending = DiscourseSelfAnonymize::STORE.get(object.id.to_s)
     { deadline: pending[:deadline], now: Time.now.to_f } if pending
   end
