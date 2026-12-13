@@ -10,6 +10,49 @@ RSpec.describe "Self-anonymization", type: :request do
     SiteSetting.disable_emails = "no"
   end
 
+  describe "admin pending count" do
+    let(:count_path) { "/admin/self-anonymize/pending-count.json" }
+    let(:admin) { Fabricate(:admin) }
+
+    it "denies anonymous visitors, members and moderators" do
+      get count_path
+      expect(response.status).to eq(403)
+      sign_in(user)
+      get count_path
+      expect(response.status).to eq(403)
+      sign_out
+      sign_in(Fabricate(:moderator))
+      get count_path
+      expect(response.status).to eq(403)
+    end
+
+    it "counts each pending member once, even with new requests disabled" do
+      sign_in(user)
+      2.times { post path, params: params }
+      first_job = job_args
+      sign_out
+      other = Fabricate(:user)
+      sign_in(other)
+      post path, params: { confirmation: other.username }
+      sign_out
+      SiteSetting.self_anonymize_enabled = false
+      sign_in(admin)
+      get count_path
+      expect(response.parsed_body).to eq("count" => 2)
+      sign_out
+      sign_in(other)
+      delete path
+      sign_out
+      sign_in(admin)
+      get count_path
+      expect(response.parsed_body).to eq("count" => 1)
+      freeze_time(25.hours.from_now)
+      run_job(first_job)
+      get count_path
+      expect(response.parsed_body).to eq("count" => 0)
+    end
+  end
+
   def job_args
     Jobs::FinishSelfAnonymization.jobs.last.fetch("args").first.symbolize_keys
   end

@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.5.1
+# version: 0.6.0
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -61,6 +61,15 @@ after_initialize do
       UserAnonymizer.new(user, user, anonymize_ip: "0.0.0.0").make_anonymous ||
         raise(ActiveRecord::RecordNotSaved)
       user.revoke_family_sessions!
+    end
+
+    class CountsController < ::Admin::AdminController
+      def show
+        # The store has one entry per user ID. Ignore orphaned entries left
+        # behind when an account was deleted before its job ran.
+        ids = PluginStoreRow.where(plugin_name: STORE.plugin_name).select("key::bigint")
+        render json: { count: User.where(id: ids).count }
+      end
     end
 
     class AccountsController < ::ApplicationController
@@ -208,6 +217,7 @@ after_initialize do
   end
 
   Discourse::Application.routes.prepend do
+    get "/admin/self-anonymize/pending-count" => "discourse_self_anonymize/counts#show"
     get "/self-anonymize" => "discourse_self_anonymize/accounts#show"
     delete "/self-anonymize" => "discourse_self_anonymize/accounts#destroy"
     post "/self-anonymize" => "discourse_self_anonymize/accounts#create"

@@ -17,3 +17,6 @@ en:
       immediate_submit: "Anonymize now"
       staff_status: "Self-anonymization scheduled for"
       staff_note: "Only the member can withdraw this request. Suspension or silencing does not change the scheduled time."
+      pending_count: "Pending anonymizations: %{total}"
+      count_error: "Count unavailable – retry"
+      refresh_count: "Refresh count"
