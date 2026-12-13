@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.5.1 · [MIT](LICENSE) · English and German
+Version 0.6.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -50,6 +50,17 @@ Each account can make three new requests per hour.
 Keep Sidekiq running. Anonymization runs at or after the deadline and signs
 the member out on all devices. A cancellation that reaches the server before
 execution starts prevents the job from acting. The job checks the account, request ID and deadline before proceeding. Once anonymized, the account cannot be restored by this plugin.
+
+## Pending anonymizations
+
+Open **Admin → Plugins → Discourse Self Anonymize** to see the number of
+accounts with a pending request in the page header. On mobile, open the
+header actions menu. The count refreshes every 30 seconds while displayed.
+Select it to refresh immediately.
+
+Only administrators can access this total. Each account counts once until
+cancellation or execution, including requests waiting for Sidekiq after the
+deadline. Turning off new requests does not hide the count.
 
 ## Staff visibility and cancellation
 

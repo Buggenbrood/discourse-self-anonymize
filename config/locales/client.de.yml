@@ -17,3 +17,6 @@ de:
       immediate_submit: "Jetzt anonymisieren"
       staff_status: "Selbstanonymisierung vorgemerkt für"
       staff_note: "Nur das Mitglied kann den Antrag zurücknehmen. Eine Sperre oder Stummschaltung ändert den Termin nicht."
+      pending_count: "Vorgemerkte Anonymisierungen: %{total}"
+      count_error: "Anzahl nicht verfügbar – erneut versuchen"
+      refresh_count: "Anzahl aktualisieren"
