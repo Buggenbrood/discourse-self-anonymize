@@ -8,7 +8,7 @@
 This plugin was developed using AI and successfully tested in a Discourse
 test environment.
 
-Version 0.6.0 · [MIT](LICENSE) · English and German
+Version 0.6.1 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -98,7 +98,8 @@ deadline still applies. The plugin and Sidekiq must remain installed and running
    ./launcher rebuild app
    ```
 
-3. In the admin settings, search for `self_anonymize_enabled` and enable it.
+3. In **Admin → Plugins**, turn on **Self anonymize**. This switch controls
+   the same `self_anonymize_enabled` setting as the plugin settings page.
    New requests are disabled by default. The plugin stays loaded when this
    setting is off so members can still see the countdown and cancel pending
    requests. Staff can still see the deadline on the member’s profile.
