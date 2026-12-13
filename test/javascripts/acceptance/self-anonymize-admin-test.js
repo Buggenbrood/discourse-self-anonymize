@@ -13,12 +13,16 @@ acceptance("Self-anonymization admin count", function (needs) {
       name,
       humanized_name: "Discourse Self Anonymize",
       has_settings: true,
-      enabled: true,
+      enabled: false,
+      enabled_setting: "self_anonymize_enabled",
     };
     server.get("/admin/plugins", () => helper.response({ plugins: [plugin] }));
     server.get(`/admin/plugins/${name}.json`, () => helper.response(plugin));
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
+    );
+    server.put("/admin/site_settings/self_anonymize_enabled", () =>
+      helper.response(200, {})
     );
     let count = 2;
     server.get("/admin/self-anonymize/pending-count.json", () => {
@@ -26,6 +30,16 @@ acceptance("Self-anonymization admin count", function (needs) {
       count = 0;
       return result;
     });
+  });
+
+  test("the plugin list can enable and disable new requests", async function (assert) {
+    await visit("/admin/plugins");
+    const toggle = `[data-plugin-name="${name}"] .admin-plugins-list__enabled button`;
+    assert.dom(toggle).isEnabled().hasAria("checked", "false");
+    await click(toggle);
+    assert.dom(toggle).hasAria("checked", "true");
+    await click(toggle);
+    assert.dom(toggle).hasAria("checked", "false");
   });
 
   test("displays the current count and refreshes down to zero", async function (assert) {

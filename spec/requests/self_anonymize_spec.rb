@@ -10,6 +10,27 @@ RSpec.describe "Self-anonymization", type: :request do
     SiteSetting.disable_emails = "no"
   end
 
+  it "links the native admin toggle to new requests while keeping pending controls loaded" do
+    sign_in(Fabricate(:admin))
+    get "/admin/plugins.json"
+    plugin =
+      response.parsed_body.fetch("plugins").find { |row| row["name"] == "discourse-self-anonymize" }
+    expect(plugin).to include("enabled" => true, "enabled_setting" => "self_anonymize_enabled")
+
+    put "/admin/site_settings/self_anonymize_enabled.json",
+        params: {
+          self_anonymize_enabled: "false",
+        }
+    expect(response).to be_successful
+    expect(SiteSetting.self_anonymize_enabled).to be(false)
+    get "/admin/plugins/discourse-self-anonymize.json"
+    expect(response.parsed_body).to include(
+      "enabled" => false,
+      "enabled_setting" => "self_anonymize_enabled",
+    )
+    expect(Discourse.plugins_by_name.fetch("discourse-self-anonymize")).to be_enabled
+  end
+
   describe "admin pending count" do
     let(:count_path) { "/admin/self-anonymize/pending-count.json" }
     let(:admin) { Fabricate(:admin) }

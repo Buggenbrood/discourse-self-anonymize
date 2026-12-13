@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.6.0
+# version: 0.6.1
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -13,6 +13,20 @@ register_asset "stylesheets/self-anonymize.scss"
 
 after_initialize do
   module ::DiscourseSelfAnonymize
+    # Give the native plugin list the same switch as the settings page.
+    # Plugin::Instance must stay loaded for pending requests and cancellation.
+    module AdminToggle
+      def enabled_setting
+        return super unless object.name == "discourse-self-anonymize"
+        :self_anonymize_enabled
+      end
+
+      def enabled
+        return super unless object.name == "discourse-self-anonymize"
+        SiteSetting.self_anonymize_enabled
+      end
+    end
+
     def self.can_request?(user)
       SiteSetting.self_anonymize_enabled && user && user.id.positive? && user.active? &&
         !user.staged? && !user.staff? && !user.suspended? && !user.silenced? &&
@@ -215,6 +229,8 @@ after_initialize do
     pending = DiscourseSelfAnonymize::STORE.get(object.id.to_s)
     { deadline: pending[:deadline], now: Time.now.to_f } if pending
   end
+
+  reloadable_patch { ::AdminPluginSerializer.prepend(DiscourseSelfAnonymize::AdminToggle) }
 
   Discourse::Application.routes.prepend do
     get "/admin/self-anonymize/pending-count" => "discourse_self_anonymize/counts#show"
