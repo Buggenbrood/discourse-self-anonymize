@@ -1,6 +1,6 @@
 # discourse-self-anonymize
 
-Version 0.6.1 · [MIT](LICENSE) · English and German
+Version 0.7.0 · [MIT](LICENSE) · English and German
 
 This plugin lets members permanently anonymize their own Discourse account
 without asking a moderator. Their topics and replies stay in the conversation
@@ -56,9 +56,10 @@ deadline. Turning off new requests does not hide the count.
 
 ## Staff visibility and cancellation
 
-Administrators and moderators see a read-only notice inside the profile, above the member’s name,
-with the scheduled date, time and time zone. Public profiles and ordinary
-members do not receive this field. Reload the profile to see the latest status.
+Administrators and moderators see a read-only notice above the member’s name
+on the profile and below the name in **Admin → Users → [member]**. Both show
+the scheduled date, time and time zone. Public visitors and ordinary members
+do not receive this field. Reload either page to see the latest status.
 
 Only the member can cancel from their own signed-in session. Staff cannot
 cancel through impersonation or an API key. A subsequent suspension, silence,
@@ -94,7 +95,7 @@ deadline still applies. The plugin and Sidekiq must remain installed and running
    the same `self_anonymize_enabled` setting as the plugin settings page.
    New requests are disabled by default. The plugin stays loaded when this
    setting is off so members can still see the countdown and cancel pending
-   requests. Staff can still see the deadline on the member’s profile.
+   requests. Staff can still see the deadline on the member’s profile and admin page.
    To stop accepting requests, turn off this setting and leave the plugin installed.
 
 4. Sign in with an ordinary test account and open **Preferences → Account**.

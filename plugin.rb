@@ -2,7 +2,7 @@
 
 # name: discourse-self-anonymize
 # about: Let members irreversibly anonymize their own account.
-# version: 0.6.1
+# version: 0.7.0
 # authors: Buggenbrood
 # url: https://github.com/Buggenbrood/discourse-self-anonymize
 
@@ -211,11 +211,13 @@ after_initialize do
     end
   end
 
-  add_to_serializer(
-    :user,
-    :self_anonymization_deadline,
-    include_condition: -> { scope&.is_staff? && !scope.user.is_impersonating },
-  ) { DiscourseSelfAnonymize::STORE.get(object.id.to_s)&.fetch(:deadline) }
+  %i[user admin_detailed_user].each do |serializer|
+    add_to_serializer(
+      serializer,
+      :self_anonymization_deadline,
+      include_condition: -> { scope&.is_staff? && !scope.user.is_impersonating },
+    ) { DiscourseSelfAnonymize::STORE.get(object.id.to_s)&.fetch(:deadline) }
+  end
 
   add_to_serializer(:current_user, :can_self_anonymize) do
     DiscourseSelfAnonymize.can_request?(object)
