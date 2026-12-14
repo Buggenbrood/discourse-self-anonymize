@@ -224,6 +224,8 @@ RSpec.describe "Self-anonymization", type: :request do
     sign_in(Fabricate(:moderator))
     get "/u/#{user.username}.json"
     expect(response.parsed_body.fetch("user")["self_anonymization_deadline"]).to eq(deadline)
+    get "/admin/users/#{user.id}.json"
+    expect(response.parsed_body.fetch("self_anonymization_deadline")).to eq(deadline)
     sign_out
     sign_in(user)
     delete path
@@ -275,6 +277,8 @@ RSpec.describe "Self-anonymization", type: :request do
       sign_in(Fabricate(role))
       get "/u/#{user.username}.json"
       expect(response.parsed_body["user"]["self_anonymization_deadline"]).to eq(deadline)
+      get "/admin/users/#{user.id}.json"
+      expect(response.parsed_body.fetch("self_anonymization_deadline")).to eq(deadline)
       delete path, params: { user_id: user.id }
       get "/u/#{user.username}.json"
       expect(response.parsed_body["user"]["self_anonymization_deadline"]).to eq(deadline)
