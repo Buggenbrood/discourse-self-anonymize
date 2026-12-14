@@ -11,9 +11,15 @@ under a randomly generated username. The member loses access to the account.
 1. Open **Preferences → Account** and scroll to the bottom.
 2. Select the orange **Anonymize account** button below the delete button.
    If account deletion is unavailable, look below the save controls.
+
+   ![Orange Anonymize account button](docs/images/Bildschirmfoto_20261214_164541.png)
+
 3. Read the warning and enter your current username exactly as displayed,
-   including capitalization. For example, if the dialog shows `RiverFox`,
-   enter `RiverFox` without an `@` prefix.
+   including capitalization. For example, if the dialog shows `PeterPan`,
+   enter `PeterPan` without an `@` prefix.
+
+   ![Confirmation dialog asking for the exact username and showing a one-hour waiting period](docs/images/Bildschirmfoto_20261214_164557.png)
+
 4. If the dialog says **Anonymize now**, confirming immediately anonymizes your
    account and signs you out. There is no cancellation window. Otherwise,
    select **Schedule anonymization**. Discourse queues an informational email. You stay signed in and can keep using your account.
@@ -21,6 +27,8 @@ under a randomly generated username. The member loses access to the account.
    **Cancel anonymization**. The page shows the scheduled time in your local
    time zone and the hours, minutes and seconds remaining. Opening the link
    in the email does not cancel anything.
+
+   ![Countdown and Cancel anonymization button in account preferences](docs/images/Bildschirmfoto_20261214_164615.png)
 
 ## Waiting period and notification
 
@@ -39,6 +47,8 @@ the signed-in member. It cannot be dismissed or muted. Select **Cancel
 anonymization** there or in the account settings to withdraw the request.
 Each account can make three new requests per hour.
 
+![Persistent forum banner showing the time remaining and the option to cancel](docs/images/Bildschirmfoto_20261214_164638.png)
+
 Keep Sidekiq running. Anonymization runs at or after the deadline and signs
 the member out on all devices. A cancellation that reaches the server before
 execution starts prevents the job from acting. The job checks the account, request ID and deadline before proceeding. Once anonymized, the account cannot be restored by this plugin.
@@ -50,16 +60,25 @@ accounts with a pending request in the page header. On mobile, open the
 header actions menu. The count refreshes every 30 seconds while displayed.
 Select it to refresh immediately.
 
+![Plugin settings with the pending count at the top right and a one-hour waiting period configured](docs/images/Bildschirmfoto_20261214_163510.png)
+
 Only administrators can access this total. Each account counts once until
 cancellation or execution, including requests waiting for Sidekiq after the
 deadline. Turning off new requests does not hide the count.
 
 ## Staff visibility and cancellation
 
-Administrators and moderators see a read-only notice above the member’s name
-on the profile and below the name in **Admin → Users → [member]**. Both show
-the scheduled date, time and time zone. Public visitors and ordinary members
-do not receive this field. Reload either page to see the latest status.
+Administrators and moderators can see the scheduled date, time and time zone
+in two places. The notice is read-only and hidden from visitors and ordinary
+members. Reload either page to see the latest status.
+
+On the **member’s profile**, the notice appears above the name.
+
+![Scheduled anonymization notice above PeterPan’s profile](docs/images/Bildschirmfoto_20261214_164727.png)
+
+In **Admin → Users**, open the member’s account to see the notice below the name.
+
+![Scheduled anonymization notice below the Name field in the admin user details](docs/images/Bildschirmfoto_20261214_164753.png)
 
 Only the member can cancel from their own signed-in session. Staff cannot
 cancel through impersonation or an API key. A subsequent suspension, silence,
