@@ -10,6 +10,7 @@ acceptance("Self-anonymization", function (needs) {
   needs.user({ can_self_anonymize: true });
   needs.settings({
     self_anonymize_enabled: true,
+    self_anonymize_delay_enabled: true,
     self_anonymize_delay_hours: 24,
   });
 
@@ -28,12 +29,28 @@ acceptance("Self-anonymization", function (needs) {
     });
   });
 
+  test("explains the configured delay without starting a request", async function (assert) {
+    await visit(account);
+    assert
+      .dom(".self-anonymize-open + .self-anonymize-info")
+      .hasAttribute("aria-label");
+    await click(".self-anonymize-info");
+    assert.dom(".self-anonymize-info-delay").includesText("24");
+    assert.dom("#self-anonymize-confirmation").doesNotExist();
+    assert.dom(".self-anonymize-submit").doesNotExist();
+    await click(".self-anonymize-info-close");
+    assert.dom(".self-anonymize-info-modal").doesNotExist();
+    assert.dom(".self-anonymize-open").exists();
+    assert.dom(".self-anonymize-banner").doesNotExist();
+  });
+
   test("shows the countdown and allows cancellation", async function (assert) {
     await visit(account);
     await click(".self-anonymize-open");
     await fillIn("#self-anonymize-confirmation", "eviltrout");
     await click(".self-anonymize-submit");
     assert.dom(".self-anonymize-open").doesNotExist();
+    assert.dom(".self-anonymize-info").doesNotExist();
     assert.dom(".self-anonymize-account [role=timer]").exists();
     assert.dom(".self-anonymize-banner [role=timer]").exists();
     assert.dom(".self-anonymize-banner button").exists({ count: 1 });
@@ -88,6 +105,7 @@ acceptance("Ineligible account", function (needs) {
   test("hides the action", async function (assert) {
     await visit(account);
     assert.dom(".self-anonymize-open").doesNotExist();
+    assert.dom(".self-anonymize-info").doesNotExist();
   });
 });
 
@@ -101,6 +119,14 @@ acceptance("Self-anonymization without delay", function (needs) {
     server.get("/self-anonymize.json", () =>
       helper.response({ deadline: null, now: 1000 })
     );
+  });
+
+  test("explains immediate anonymization without offering confirmation", async function (assert) {
+    await visit(account);
+    await click(".self-anonymize-info");
+    assert.dom(".self-anonymize-info-modal").includesText("immediately");
+    assert.dom(".self-anonymize-info-delay").doesNotExist();
+    assert.dom(".self-anonymize-submit").doesNotExist();
   });
 
   test("warns about immediate loss of access and still requires the username", async function (assert) {
@@ -167,6 +193,7 @@ acceptance("Self-anonymization with new requests disabled", function (needs) {
     await click(".self-anonymize-stop");
     assert.dom(".self-anonymize-banner").doesNotExist();
     assert.dom(".self-anonymize-open").doesNotExist();
+    assert.dom(".self-anonymize-info").doesNotExist();
     assert.dom(".self-anonymize-stop").doesNotExist();
   });
 });

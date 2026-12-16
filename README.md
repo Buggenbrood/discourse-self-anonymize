@@ -9,8 +9,11 @@ under a randomly generated username. The member loses access to the account.
 ## How members use it
 
 1. Open **Preferences → Account** and scroll to the bottom.
-2. Select the orange **Anonymize account** button below the delete button.
-   If account deletion is unavailable, look below the save controls.
+2. Find the orange **Anonymize account** button below the delete button
+   or, if deletion is unavailable, below the save controls. Select the **ⓘ**
+   next to it to learn what changes and whether a waiting period applies.
+   Opening this explanation does not start a request. To continue, close
+   the explanation and select **Anonymize account**.
 
    ![Orange Anonymize account button](docs/images/Bildschirmfoto_20261214_164541.png)
 

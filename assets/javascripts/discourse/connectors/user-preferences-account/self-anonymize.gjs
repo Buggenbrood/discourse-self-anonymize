@@ -6,6 +6,7 @@ import { modifier } from "ember-modifier";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import SelfAnonymizeModal from "../../components/modal/self-anonymize.gjs";
+import SelfAnonymizeInfo from "../../components/modal/self-anonymize-info.gjs";
 
 export default class SelfAnonymize extends Component {
   @service currentUser;
@@ -34,6 +35,11 @@ export default class SelfAnonymize extends Component {
         this.selfAnonymization.deadline) &&
       this.currentUser.id === this.args.outletArgs.model.id
     );
+  }
+
+  @action
+  showInfo() {
+    this.modal.show(SelfAnonymizeInfo);
   }
 
   @action
@@ -78,12 +84,21 @@ export default class SelfAnonymize extends Component {
                   />
                 </div>
               {{else if this.canRequest}}
-                <DButton
-                  class="self-anonymize-open"
-                  @action={{this.open}}
-                  @icon="user-secret"
-                  @label="self_anonymize.title"
-                />
+                <div class="self-anonymize-actions">
+                  <DButton
+                    class="self-anonymize-open"
+                    @action={{this.open}}
+                    @icon="user-secret"
+                    @label="self_anonymize.title"
+                  />
+                  <DButton
+                    class="self-anonymize-info"
+                    @action={{this.showInfo}}
+                    @ariaLabel="self_anonymize.info_title"
+                    @icon="circle-info"
+                    @title="self_anonymize.info_title"
+                  />
+                </div>
               {{/if}}
             </div>
           </div>
