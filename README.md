@@ -11,7 +11,7 @@ under a randomly generated username. The member loses access to the account.
 1. Open **Preferences → Account** and scroll to the bottom.
 2. Find the orange **Anonymize account** button below the delete button
    or, if deletion is unavailable, below the save controls. Select the **ⓘ**
-   next to it to learn what changes and whether a waiting period applies.
+   next to it to learn what changes and what stays visible.
    Opening this explanation does not start a request. To continue, close
    the explanation and select **Anonymize account**.
 

@@ -3,11 +3,10 @@ de:
     self_anonymize:
       title: "Konto anonymisieren"
       info_title: "Was passiert bei der Anonymisierung?"
-      info_account: "Discourse ersetzt deinen Benutzernamen und deine E-Mail-Adresse, entfernt Profilangaben wie dein Bild und deine Biografie und meldet dich auf allen Geräten ab. Du verlierst dauerhaft den Zugriff auf dein Konto."
-      info_delay:
-        one: "Nachdem du deinen Benutzernamen eingegeben und den Antrag bestätigt hast, bleibt dir eine Stunde. Bis zum Ablauf kannst du im Hinweis oben im Forum oder in den Kontoeinstellungen abbrechen. Der Antrag bleibt auch ohne E-Mail aktiv."
-        other: "Nachdem du deinen Benutzernamen eingegeben und den Antrag bestätigt hast, bleiben dir %{count} Stunden. Bis zum Ablauf kannst du im Hinweis oben im Forum oder in den Kontoeinstellungen abbrechen. Der Antrag bleibt auch ohne E-Mail aktiv."
-      info_immediate: "Sobald du deinen Benutzernamen eingibst und die Anonymisierung bestätigst, wird dein Konto sofort anonymisiert. Du kannst den Vorgang dann weder abbrechen noch rückgängig machen."
+      info_access: "Du verlierst dauerhaft den Zugriff auf dein Konto."
+      info_account: "Dein Benutzername und deine E-Mail-Adresse werden ersetzt. Profilbild und Biografie werden entfernt."
+      info_posts: "Deine Beiträge und Themen bleiben unter einem Zufallsnamen erhalten."
+      info_privacy: "Persönliche Angaben in Texten, Zitaten und Dateien können sichtbar bleiben."
       warning: "Wartezeit in Stunden: %{hours}. Der Antrag bleibt auch dann aktiv, wenn du keine E-Mail erhältst. Bis zum Ablauf kannst du hier abbrechen. Danach wird dein Konto unwiderruflich anonymisiert und du wirst auf allen Geräten abgemeldet."
       submit: "Anonymisierung vormerken"
       deadline: "Anonymisierung geplant für %{date} (Ortszeit)."

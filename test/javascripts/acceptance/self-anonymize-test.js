@@ -29,13 +29,16 @@ acceptance("Self-anonymization", function (needs) {
     });
   });
 
-  test("explains the configured delay without starting a request", async function (assert) {
+  test("explains the consequences without starting a request", async function (assert) {
     await visit(account);
     assert
       .dom(".self-anonymize-open + .self-anonymize-info")
       .hasAttribute("aria-label");
     await click(".self-anonymize-info");
-    assert.dom(".self-anonymize-info-delay").includesText("24");
+    const modal = ".self-anonymize-info-modal";
+    assert.dom(`${modal} strong`).includesText("permanently");
+    assert.dom(modal).includesText("posts and topics");
+    assert.dom(modal).doesNotIncludeText("waiting period");
     assert.dom("#self-anonymize-confirmation").doesNotExist();
     assert.dom(".self-anonymize-submit").doesNotExist();
     await click(".self-anonymize-info-close");
@@ -121,11 +124,11 @@ acceptance("Self-anonymization without delay", function (needs) {
     );
   });
 
-  test("explains immediate anonymization without offering confirmation", async function (assert) {
+  test("shows the same information with delay disabled", async function (assert) {
     await visit(account);
     await click(".self-anonymize-info");
-    assert.dom(".self-anonymize-info-modal").includesText("immediately");
-    assert.dom(".self-anonymize-info-delay").doesNotExist();
+    assert.dom(".self-anonymize-info-modal").includesText("posts and topics");
+    assert.dom(".self-anonymize-info-modal").doesNotIncludeText("immediately");
     assert.dom(".self-anonymize-submit").doesNotExist();
   });
 
