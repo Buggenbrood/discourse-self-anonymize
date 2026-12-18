@@ -9,6 +9,7 @@
 # self_anonymize_enabled controls new requests only. Registering it as the
 # plugin-wide switch would remove the profile and cancellation UI from Discourse.
 register_svg_icon "user-secret"
+register_svg_icon "circle-info"
 register_asset "stylesheets/self-anonymize.scss"
 
 after_initialize do

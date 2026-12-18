@@ -2,6 +2,11 @@ en:
   js:
     self_anonymize:
       title: "Anonymize account"
+      info_title: "What happens when I anonymize my account?"
+      info_access: "You permanently lose access to your account."
+      info_account: "Discourse replaces your username and email address and removes your profile picture and bio."
+      info_posts: "Your posts and topics stay under a random username."
+      info_privacy: "Personal details in text, quotes and files may remain visible."
       warning: "Waiting period in hours: %{hours}. The request stays active even if you receive no email. You can cancel here during the waiting period. After that, your account will be permanently anonymized and you will be signed out on all devices."
       submit: "Schedule anonymization"
       deadline: "Anonymization scheduled for %{date} (local time)."

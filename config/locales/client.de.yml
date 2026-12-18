@@ -2,6 +2,11 @@ de:
   js:
     self_anonymize:
       title: "Konto anonymisieren"
+      info_title: "Was passiert bei der Anonymisierung?"
+      info_access: "Du verlierst dauerhaft den Zugriff auf dein Konto."
+      info_account: "Dein Benutzername und deine E-Mail-Adresse werden ersetzt. Profilbild und Biografie werden entfernt."
+      info_posts: "Deine Beiträge und Themen bleiben unter einem Zufallsnamen erhalten."
+      info_privacy: "Persönliche Angaben in Texten, Zitaten und Dateien können sichtbar bleiben."
       warning: "Wartezeit in Stunden: %{hours}. Der Antrag bleibt auch dann aktiv, wenn du keine E-Mail erhältst. Bis zum Ablauf kannst du hier abbrechen. Danach wird dein Konto unwiderruflich anonymisiert und du wirst auf allen Geräten abgemeldet."
       submit: "Anonymisierung vormerken"
       deadline: "Anonymisierung geplant für %{date} (Ortszeit)."
